@@ -1,0 +1,160 @@
+<?php
+/**
+ * Pacific Motor 3 — Theme Functions, Backend Bootstrap & Asset Splitting
+ *
+ * @package Pacific_Motor_3
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+define('PM3_VERSION', '3.0.0');
+
+require_once get_template_directory() . '/inc/class-pm3-database.php';
+require_once get_template_directory() . '/inc/class-pm3-security.php';
+require_once get_template_directory() . '/inc/class-pm3-rest-api.php';
+
+function pm3_theme_setup() {
+    add_theme_support('title-tag');
+    add_theme_support('post-thumbnails');
+    add_theme_support('html5', array('search-form', 'gallery', 'caption', 'style', 'script'));
+}
+add_action('after_setup_theme', 'pm3_theme_setup');
+
+function pm3_bootstrap_backend() {
+    PM3_Database::install();
+    if (get_option('pm3_pages_v3') !== PM3_VERSION) {
+        pm3_create_required_pages();
+        update_option('pm3_pages_v3', PM3_VERSION);
+    }
+}
+add_action('init', 'pm3_bootstrap_backend');
+add_action('after_switch_theme', 'pm3_bootstrap_backend');
+
+add_action('rest_api_init', array('PM3_REST_API', 'register_routes'));
+
+/**
+ * Enqueue split assets: Public pages never download Chart.js or Admin JS.
+ */
+function pm3_enqueue_assets() {
+    $theme_uri = get_template_directory_uri();
+    $is_admin_page = is_page('admin-panel') || is_page_template('page-admin-panel.php');
+    $is_detail_page = is_page('detail-motor') || is_page_template('page-detail-motor.php');
+
+    wp_enqueue_style(
+        'pm3-google-fonts',
+        'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap',
+        array(),
+        null
+    );
+
+    wp_enqueue_style(
+        'pm3-design-system',
+        $theme_uri . '/assets/css/pm3-design-system.css',
+        array('pm3-google-fonts'),
+        PM3_VERSION
+    );
+
+    wp_enqueue_script(
+        'pm3-lucide',
+        'https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js',
+        array(),
+        '0.469.0',
+        true
+    );
+
+    $user = wp_get_current_user();
+    $base_cfg = array(
+        'themeUrl' => $theme_uri,
+        'homeUrl'  => trailingslashit(home_url('/')),
+        'restUrl'  => esc_url_raw(rest_url('pm3/v1/')),
+        'nonce'    => wp_create_nonce('wp_rest'),
+        'mode'     => 'wordpress',
+        'version'  => PM3_VERSION,
+    );
+
+    if ($is_admin_page) {
+        wp_enqueue_script(
+            'pm3-chartjs',
+            'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js',
+            array(),
+            '4.4.7',
+            true
+        );
+
+        wp_enqueue_script(
+            'pm3-admin',
+            $theme_uri . '/assets/js/pm3-admin.js',
+            array('pm3-lucide', 'pm3-chartjs'),
+            PM3_VERSION,
+            true
+        );
+
+        $base_cfg['logoutUrl'] = wp_logout_url(home_url('/'));
+        $base_cfg['currentUser'] = array(
+            'name' => $user && $user->ID ? ($user->display_name ?: $user->user_login) : '',
+            'role' => $user && !empty($user->roles) ? $user->roles[0] : '',
+        );
+        wp_localize_script('pm3-admin', 'PM3_CONFIG', $base_cfg);
+    } else {
+        $deps = array('pm3-lucide');
+        if ($is_detail_page) {
+            wp_enqueue_script(
+                'pm3-specs',
+                $theme_uri . '/assets/data/pm3-specs.js',
+                array(),
+                PM3_VERSION,
+                true
+            );
+            $deps[] = 'pm3-specs';
+        }
+
+        wp_enqueue_script(
+            'pm3-public',
+            $theme_uri . '/assets/js/pm3-public.js',
+            $deps,
+            PM3_VERSION,
+            true
+        );
+        wp_localize_script('pm3-public', 'PM3_CONFIG', $base_cfg);
+    }
+}
+add_action('wp_enqueue_scripts', 'pm3_enqueue_assets');
+
+/**
+ * Auto-create required WordPress pages safely without overwriting existing pages.
+ */
+function pm3_create_required_pages() {
+    $pages = array(
+        'katalog'         => array('Katalog Motor Honda', 'page-katalog.php'),
+        'detail-motor'    => array('Detail Motor Honda', 'page-detail-motor.php'),
+        'simulasi-kredit' => array('Simulasi Kredit Resmi', 'page-simulasi-kredit.php'),
+        'pemesanan'       => array('Pemesanan Motor Honda', 'page-pemesanan.php'),
+        'konfirmasi'      => array('Konfirmasi Pemesanan', 'page-konfirmasi.php'),
+        'trade-in'        => array('Ajukan Trade-In Honda', 'page-trade-in.php'),
+        'cek-status'      => array('Cek Status Pesanan', 'page-cek-status.php'),
+        'admin-panel'     => array('Admin Showroom', 'page-admin-panel.php'),
+    );
+
+    foreach ($pages as $slug => $info) {
+        $existing = get_page_by_path($slug);
+        if (!$existing) {
+            $page_id = wp_insert_post(array(
+                'post_title'   => $info[0],
+                'post_name'    => $slug,
+                'post_status'  => 'publish',
+                'post_type'    => 'page',
+                'post_content' => '',
+            ));
+            if ($page_id && !is_wp_error($page_id)) {
+                update_post_meta($page_id, '_wp_page_template', $info[1]);
+            }
+        }
+    }
+}
+
+function pm3_page_url($slug) {
+    $page = get_page_by_path($slug);
+    return $page ? get_permalink($page) : home_url('/' . $slug . '/');
+}

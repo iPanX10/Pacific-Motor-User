@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pacific Motor 3 — Dealer Resmi Honda &amp; Bengkel AHASS (Preview)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/css/pm3-design-system.css" />
+</head>
+<body>
+  <header class="pm3-header">
+    <div class="pm3-container pm3-header-inner">
+      <a class="pm3-brand" href="?page=home">
+        <img src="./assets/images/logo-pm3.png" alt="Logo Pacific Motor 3" />
+        <div>
+          <div class="pm3-brand-name">PACIFIC MOTOR 3</div>
+          <div class="pm3-brand-sub">DEALER RESMI HONDA &amp; AHASS</div>
+        </div>
+      </a>
+      <nav id="pm3-primary-nav" class="pm3-nav" aria-label="Navigasi Utama">
+        <a href="?page=home">Beranda</a>
+        <a href="?page=katalog">Katalog Motor</a>
+        <a href="?page=simulasi-kredit">Simulasi Kredit</a>
+        <a href="?page=trade-in">Trade-In</a>
+        <a href="?page=admin-panel">Admin Showroom</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a class="pm3-btn pm3-btn-primary pm3-btn-sm" href="?page=pemesanan">Pesan Unit</a>
+        <button id="pm3-mobile-toggle" class="pm3-mobile-toggle" type="button" aria-expanded="false" aria-controls="pm3-primary-nav">☰ MENU</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="pm3-root"></main>
+
+  <footer class="pm3-footer">
+    <div class="pm3-container">
+      <div class="pm3-footer-grid">
+        <div>
+          <div class="pm3-brand" style="margin-bottom:14px;">
+            <img src="./assets/images/logo-pm3.png" alt="Logo Pacific Motor 3" />
+            <div>
+              <div class="pm3-brand-name">PACIFIC MOTOR 3</div>
+              <div class="pm3-brand-sub">DEALER RESMI HONDA &amp; AHASS</div>
+            </div>
+          </div>
+          <p style="margin:0;font-size:13px;">Dealer resmi sepeda motor Honda &amp; bengkel AHASS Cikarang Selatan.</p>
+        </div>
+        <div>
+          <h4>SHOWROOM &amp; AHASS</h4>
+          <ul><li>Jl. Raya Cikarang – Cibarusah No. 80</li><li>Sukaresmi, Cikarang Selatan, Bekasi</li><li>Senin–Sabtu: 08.00 – 17.00 WIB</li></ul>
+        </div>
+        <div>
+          <h4>HUBUNGI KAMI</h4>
+          <ul><li>Telp: (021) 4589-8800</li><li>WhatsApp: +62 812-8899-7766</li><li>Email: info@pacificmotor.co.id</li></ul>
+        </div>
+        <div>
+          <h4>NAVIGASI</h4>
+          <ul>
+            <li><a href="?page=katalog">Katalog Motor Honda</a></li>
+            <li><a href="?page=simulasi-kredit">Simulasi Kredit</a></li>
+            <li><a href="?page=trade-in">Ajukan Trade-In</a></li>
+            <li><a href="?page=admin-panel">Admin Showroom</a></li>
+          </ul>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:24px;font-size:12px;">
+        <span class="pm3-mono">© 2026 Pacific Motor 3. All rights reserved.</span>
+        <span>Dealer Resmi Sepeda Motor Honda &amp; Bengkel AHASS</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    window.PM3_CONFIG = { themeUrl: '.', homeUrl: 'preview.html', mode: 'preview' };
+  </script>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="./assets/data/pm3-data.js"></script>
+  <script src="./assets/js/pm3-app.js"></script>
+</body>
+</html>

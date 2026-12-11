@@ -242,6 +242,9 @@
     let activeHero = 0;
     let activeCat = 'Semua';
     let catalogSearch = '';
+    let heroRotationTimer = null;
+    let heroPointerInside = false;
+    let heroFocusInside = false;
 
     const heroModels = [
       { tag: '01 · MATIC PREMIUM', motor: motors[0] },
@@ -249,6 +252,16 @@
       { tag: '03 · SPORTY MATIC', motor: motors[2] || motors[0] },
       { tag: '04 · SPORT NAKED', motor: motors.find((m) => m.category === 'Sport') || motors[0] },
     ];
+    const heroReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const clearHeroRotation = () => { window.clearTimeout(heroRotationTimer); heroRotationTimer = null; };
+    const scheduleHeroRotation = () => {
+      clearHeroRotation();
+      if (heroReducedMotion?.matches || heroPointerInside || heroFocusInside || document.hidden || heroModels.length < 2) return;
+      heroRotationTimer = window.setTimeout(() => {
+        activeHero = (activeHero + 1) % heroModels.length;
+        drawHero();
+      }, 6500);
+    };
 
     const cats = ['Semua', 'Matic', 'Sport', 'Cub', 'Electric'];
 
@@ -491,16 +504,14 @@
     function drawHero() {
       const slot = root.querySelector('#pm3-home-hero-slot');
       const hm = heroModels[activeHero].motor;
-      const officialHero = hm.id === 'pcx-160-abs'
-        ? 'https://imagewebsite.astra-honda.com/uploads/product-draft/lifestyle/life-style-banner-1920x800-01-11022026-041050.jpg'
-        : '';
+      const officialHero = AHM_DETAIL_MEDIA[hm.id]?.hero || '';
       const heroSource = officialHero || hm.heroImage || hm.image || 'hero-pcx160.webp';
       slot.innerHTML = `
-        <section class="pm3-hero">
-          <img class="pm3-hero-bg" src="${/^https?:/.test(heroSource) ? heroSource : imgUrl(heroSource)}" alt="${esc(hm.name)}" />
+        <section class="pm3-hero" role="region" aria-roledescription="carousel" aria-label="Banner motor unggulan">
+          <img class="pm3-hero-bg" src="${/^https?:/.test(heroSource) ? heroSource : imgUrl(heroSource)}" alt="${esc(hm.name)}" fetchpriority="high" decoding="async" />
           <div class="pm3-hero-scrim" aria-hidden="true"></div>
           <div class="pm3-container">
-            <div class="pm3-hero-content">
+            <div class="pm3-hero-content" id="pm3-home-hero-slide" aria-live="off">
               <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
                 <span class="pm3-badge" style="background:#E11D48;color:#fff;font-size:12px;padding:5px 12px;border-radius:6px;">All New</span>
                 <span class="pm3-mono" style="font-size:12px;color:#E5E7EB;letter-spacing:0.08em;">${hm.year} · READY STOCK</span>
@@ -516,15 +527,43 @@
                 <a class="pm3-btn pm3-btn-outline-dark" style="border-radius:8px;" href="#simulasi-kredit-home">${ico('calculator')} Simulasi Kredit</a>
               </div>
             </div>
-            <div class="pm3-hero-switcher" role="tablist" aria-label="Pilih Unit Unggulan">
-              ${heroModels.map((item, idx) => `<button type="button" class="pm3-switch-tab ${idx === activeHero ? 'is-active' : ''}" data-hero-idx="${idx}" style="border-radius:10px;"><small>${item.tag}</small><strong>${esc(item.motor.name)}</strong></button>`).join('')}
+            <div class="pm3-hero-switcher" role="tablist" aria-label="Pilih banner motor unggulan">
+              ${heroModels.map((item, idx) => `<button type="button" role="tab" aria-controls="pm3-home-hero-slide" aria-selected="${idx === activeHero}" tabindex="${idx === activeHero ? '0' : '-1'}" class="pm3-switch-tab ${idx === activeHero ? 'is-active' : ''}" data-hero-idx="${idx}" style="border-radius:10px;"><small>${item.tag}</small><strong>${esc(item.motor.name)}</strong></button>`).join('')}
             </div>
           </div>
         </section>
       `;
-      slot.querySelectorAll('[data-hero-idx]').forEach((b) => b.addEventListener('click', () => { activeHero = Number(b.dataset.heroIdx); drawHero(); }));
+      const heroImage = slot.querySelector('.pm3-hero-bg');
+      const revealHeroImage = () => heroImage.classList.add('is-loaded');
+      heroImage.addEventListener('load', revealHeroImage, { once: true });
+      if (heroImage.complete && heroImage.naturalWidth) revealHeroImage();
+      slot.querySelectorAll('[data-hero-idx]').forEach((b) => {
+        b.addEventListener('click', () => { activeHero = Number(b.dataset.heroIdx); drawHero(); });
+        b.addEventListener('keydown', (event) => {
+          const currentIndex = Number(b.dataset.heroIdx);
+          let nextIndex = currentIndex;
+          if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % heroModels.length;
+          else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + heroModels.length) % heroModels.length;
+          else if (event.key === 'Home') nextIndex = 0;
+          else if (event.key === 'End') nextIndex = heroModels.length - 1;
+          else return;
+          event.preventDefault();
+          activeHero = nextIndex;
+          drawHero();
+          slot.querySelector(`[data-hero-idx="${nextIndex}"]`)?.focus();
+        });
+      });
+      slot.onmouseenter = () => { heroPointerInside = true; clearHeroRotation(); };
+      slot.onmouseleave = () => { heroPointerInside = false; scheduleHeroRotation(); };
+      slot.onfocusin = () => { heroFocusInside = true; clearHeroRotation(); };
+      slot.onfocusout = (event) => {
+        if (!slot.contains(event.relatedTarget)) { heroFocusInside = false; scheduleHeroRotation(); }
+      };
+      scheduleHeroRotation();
       refreshIcons();
     }
+
+    document.addEventListener('visibilitychange', scheduleHeroRotation);
 
     function drawCatalogOnly() {
       const tabsEl = root.querySelector('#home-cat-tabs');

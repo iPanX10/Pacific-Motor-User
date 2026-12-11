@@ -1579,7 +1579,7 @@ body.admin-bar .pm3-header { top: 32px; }
 #pm3-root .pm3-detail-service-points .pm3-icon { width: 15px; height: 15px; color: #0f766e; }
 #pm3-root .pm3-detail-features { background: #eeefec; }
 #pm3-root .pm3-detail-hotspot-layout { position: relative; margin-bottom: 18px; }
-#pm3-root .pm3-detail-hotspot-stage { position: relative; overflow: hidden; min-height: 300px; border: 1px solid #e2e3df; border-radius: 8px; background: #fff; }
+#pm3-root .pm3-detail-hotspot-stage { position: relative; overflow: visible; min-height: 300px; border: 1px solid #e2e3df; border-radius: 8px; background: #fff; }
 #pm3-root .pm3-detail-hotspot-base { display: block; width: 100%; height: auto; min-height: 300px; object-fit: contain; }
 #pm3-root .pm3-detail-hotspot-dot { position: absolute; z-index: 1; left: var(--hotspot-x); top: var(--hotspot-y); display: grid; width: 30px; height: 30px; padding: 0; place-items: center; transform: translate(-50%,-50%); border: 3px solid #08090a; border-radius: 50%; background: #fff; cursor: pointer; box-shadow: 0 1px 6px rgba(0,0,0,.26); transition: border-color .16s ease, transform .16s ease; }
 #pm3-root .pm3-detail-hotspot-dot span { width: 12px; height: 12px; border-radius: 50%; background: #08090a; }
@@ -1587,7 +1587,7 @@ body.admin-bar .pm3-header { top: 32px; }
 #pm3-root .pm3-detail-hotspot-dot:focus-visible { box-shadow: 0 0 0 3px rgba(204,0,42,.22); }
 #pm3-root .pm3-detail-hotspot-dot.is-active { border-color: #c40025; }
 #pm3-root .pm3-detail-hotspot-dot.is-active span { background: #c40025; }
-#pm3-root .pm3-detail-hotspot-card { position: absolute; z-index: 2; right: 14px; bottom: 14px; overflow: hidden; width: min(360px,40%); border: 1px solid #e0e1de; border-radius: 10px; background: #fff; box-shadow: 0 6px 24px rgba(20,22,24,.16); }
+#pm3-root .pm3-detail-hotspot-card { position: absolute; z-index: 2; overflow: hidden; width: min(360px,calc(100% - 24px)); border: 1px solid #e0e1de; border-radius: 10px; background: #fff; box-shadow: 0 6px 24px rgba(20,22,24,.16); pointer-events: none; }
 #pm3-root .pm3-detail-hotspot-photo { display: block; width: 100%; aspect-ratio: 1.62; object-fit: cover; background: #ececea; }
 #pm3-root .pm3-detail-hotspot-copy { padding: 17px 19px 19px; }
 #pm3-root .pm3-detail-hotspot-copy h3 { margin: 0 0 9px; color: #25282b; font-size: 17px; line-height: 1.3; }
@@ -1642,7 +1642,7 @@ body.admin-bar .pm3-header { top: 32px; }
   #pm3-root .pm3-detail-order-panel { position: static; }
   #pm3-root .pm3-detail-feature-media { gap: 8px; }
   #pm3-root .pm3-detail-hotspot-stage, #pm3-root .pm3-detail-hotspot-base { min-height: 245px; }
-  #pm3-root .pm3-detail-hotspot-card { right: 10px; bottom: 10px; width: min(320px,48%); }
+  #pm3-root .pm3-detail-hotspot-card { width: min(320px,calc(100% - 24px)); }
   #pm3-root .pm3-detail-hotspot-copy { padding: 13px; }
   #pm3-root .pm3-detail-hotspot-copy h3 { font-size: 15px; }
   #pm3-root .pm3-detail-hotspot-copy p { font-size: 12px; }
@@ -1675,7 +1675,7 @@ body.admin-bar .pm3-header { top: 32px; }
   #pm3-root .pm3-detail-feature-media { grid-template-columns: 1fr; }
   #pm3-root .pm3-detail-hotspot-stage { min-height: 0; }
   #pm3-root .pm3-detail-hotspot-base { min-height: 0; }
-  #pm3-root .pm3-detail-hotspot-card { position: static; width: 100%; margin-top: 10px; }
+  #pm3-root .pm3-detail-hotspot-card { width: min(320px,calc(100% - 24px)); }
   #pm3-root .pm3-detail-hotspot-photo { aspect-ratio: 1.8; }
   #pm3-root .pm3-detail-hotspot-dot { width: 24px; height: 24px; border-width: 2px; }
   #pm3-root .pm3-detail-hotspot-dot span { width: 10px; height: 10px; }

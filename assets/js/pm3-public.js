@@ -869,6 +869,7 @@
     let colorIdx = 0;
     let specTab = 0;
     let selectedHotspot = 0;
+    let hotspotResizeHandler = null;
 
     const visibleColors = () => colors.filter((color) => (color.variant_name || 'Standard') === activeVariant);
     const currentColor = () => visibleColors()[Math.min(colorIdx, visibleColors().length - 1)] || colors[0];
@@ -958,8 +959,8 @@
                 <div class="pm3-detail-hotspot-stage">
                   <img class="pm3-detail-hotspot-base" src="${hotspotBase}" alt="Tampilan ${esc(motor.name)} dengan penanda fitur" loading="lazy" />
                   ${hotspotItems.map((item, idx) => `<button type="button" class="pm3-detail-hotspot-dot ${idx === selectedHotspot ? 'is-active' : ''}" style="--hotspot-x:${item.x}%;--hotspot-y:${item.y}%" aria-label="Lihat fitur ${esc(item.title)}" aria-expanded="${idx === selectedHotspot}" data-detail-hotspot="${idx}"><span></span></button>`).join('')}
+                  <article class="pm3-detail-hotspot-card" aria-live="polite" aria-atomic="true">${hotspot ? renderHotspotPanel(hotspot) : `<div class="pm3-detail-hotspot-copy"><h3>Fitur ${esc(motor.name)}</h3><p>${esc(motor.tagline || 'Informasi fitur kendaraan tersedia pada spesifikasi di bawah.')}</p></div>`}</article>
                 </div>
-                <article class="pm3-detail-hotspot-card" aria-live="polite" aria-atomic="true">${hotspot ? renderHotspotPanel(hotspot) : `<div class="pm3-detail-hotspot-copy"><h3>Fitur ${esc(motor.name)}</h3><p>${esc(motor.tagline || 'Informasi fitur kendaraan tersedia pada spesifikasi di bawah.')}</p></div>`}</article>
               </div>
               <div class="pm3-detail-highlight-grid">${highlightSpecs.map(([icon, title, value]) => `<article class="pm3-detail-highlight"><span class="pm3-detail-highlight-icon">${ico(icon)}</span><div><h3>${esc(title)}</h3><p>${esc(value)}</p></div></article>`).join('')}</div>
             </div>
@@ -982,16 +983,43 @@
       root.querySelectorAll('[data-detail-color]').forEach((button) => button.addEventListener('click', () => { colorIdx = Number(button.dataset.detailColor); draw(); }));
       root.querySelector('[data-detail-prev]')?.addEventListener('click', () => { colorIdx = (colorIdx - 1 + list.length) % list.length; draw(); });
       root.querySelector('[data-detail-next]')?.addEventListener('click', () => { colorIdx = (colorIdx + 1) % list.length; draw(); });
-      root.querySelectorAll('[data-detail-hotspot]').forEach((button) => button.addEventListener('click', () => {
+      const hotspotStage = root.querySelector('.pm3-detail-hotspot-stage');
+      const hotspotCard = root.querySelector('.pm3-detail-hotspot-card');
+      const positionHotspotCard = (button) => {
+        if (!button || !hotspotStage || !hotspotCard) return;
+        const stageRect = hotspotStage.getBoundingClientRect();
+        const dotRect = button.getBoundingClientRect();
+        const cardRect = hotspotCard.getBoundingClientRect();
+        const gap = 14;
+        const anchorX = dotRect.left + dotRect.width / 2 - stageRect.left;
+        const anchorY = dotRect.top + dotRect.height / 2 - stageRect.top;
+        let left = anchorX + gap + cardRect.width <= stageRect.width - 8 ? anchorX + gap : anchorX - cardRect.width - gap;
+        let top = anchorY + gap + cardRect.height <= stageRect.height - 8 ? anchorY + gap : anchorY - cardRect.height - gap;
+        left = Math.max(8, Math.min(left, stageRect.width - cardRect.width - 8));
+        top = Math.max(8, Math.min(top, stageRect.height - cardRect.height - 8));
+        hotspotCard.style.left = `${left}px`;
+        hotspotCard.style.top = `${top}px`;
+      };
+      const activateHotspot = (button) => {
         selectedHotspot = Number(button.dataset.detailHotspot);
         const selected = hotspotItems[selectedHotspot];
         root.querySelectorAll('[data-detail-hotspot]').forEach((dot, idx) => {
           dot.classList.toggle('is-active', idx === selectedHotspot);
           dot.setAttribute('aria-expanded', String(idx === selectedHotspot));
         });
-        const panel = root.querySelector('.pm3-detail-hotspot-card');
-        if (panel && selected) panel.innerHTML = renderHotspotPanel(selected);
-      }));
+        if (hotspotCard && selected) hotspotCard.innerHTML = renderHotspotPanel(selected);
+        positionHotspotCard(button);
+      };
+      const hotspotButtons = [...root.querySelectorAll('[data-detail-hotspot]')];
+      hotspotButtons.forEach((button) => {
+        button.addEventListener('mouseenter', () => activateHotspot(button));
+        button.addEventListener('focus', () => activateHotspot(button));
+        button.addEventListener('click', () => activateHotspot(button));
+      });
+      if (hotspotResizeHandler) window.removeEventListener('resize', hotspotResizeHandler);
+      hotspotResizeHandler = () => positionHotspotCard(hotspotButtons[selectedHotspot]);
+      window.addEventListener('resize', hotspotResizeHandler);
+      positionHotspotCard(hotspotButtons[selectedHotspot]);
       const productImage = root.querySelector('#pm3-detail-product-image');
       productImage?.addEventListener('error', () => {
         const fallback = imgUrl(col.image || motor.image);

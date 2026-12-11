@@ -958,8 +958,8 @@
             <div class="pm3-container">
               <div class="pm3-detail-section-head"><div><span class="pm3-detail-eyebrow">FITUR UNGGULAN</span><h2>Kenali ${esc(motor.name.replace(/^NEW\s+/i, ''))}</h2><p>Ringkasan teknologi dan perlengkapan utama untuk membantu Anda membandingkan.</p></div>${media.url ? `<a class="pm3-detail-text-link" href="${media.url}" target="_blank" rel="noopener noreferrer">Informasi produk AHM <span aria-hidden="true">↗</span></a>` : ''}</div>
               <div class="pm3-detail-hotspot-layout">
-                <div class="pm3-detail-hotspot-stage">
-                  <img class="pm3-detail-hotspot-base" src="${hotspotBase}" alt="Tampilan ${esc(motor.name)} dengan penanda fitur" loading="lazy" />
+                <div class="pm3-detail-hotspot-stage" style="--pm3-hotspot-native-width:700px">
+                  <img class="pm3-detail-hotspot-base" src="${hotspotBase}" alt="Tampilan ${esc(motor.name)} dengan penanda fitur" loading="lazy" decoding="async" />
                   ${hotspotItems.map((item, idx) => `<button type="button" class="pm3-detail-hotspot-dot" style="--hotspot-x:${item.x}%;--hotspot-y:${item.y}%" aria-label="Lihat fitur ${esc(item.title)}" aria-expanded="false" data-detail-hotspot="${idx}"><span></span></button>`).join('')}
                   <article class="pm3-detail-hotspot-card" aria-live="polite" aria-atomic="true">${hotspot ? renderHotspotPanel(hotspot) : `<div class="pm3-detail-hotspot-copy"><h3>Fitur ${esc(motor.name)}</h3><p>${esc(motor.tagline || 'Informasi fitur kendaraan tersedia pada spesifikasi di bawah.')}</p></div>`}</article>
                 </div>
@@ -986,7 +986,18 @@
       root.querySelector('[data-detail-prev]')?.addEventListener('click', () => { colorIdx = (colorIdx - 1 + list.length) % list.length; draw(); });
       root.querySelector('[data-detail-next]')?.addEventListener('click', () => { colorIdx = (colorIdx + 1) % list.length; draw(); });
       const hotspotStage = root.querySelector('.pm3-detail-hotspot-stage');
+      const hotspotBaseImage = root.querySelector('.pm3-detail-hotspot-base');
       const hotspotCard = root.querySelector('.pm3-detail-hotspot-card');
+      const syncHotspotImageSize = () => {
+        if (!hotspotBaseImage?.naturalWidth || !hotspotStage) return;
+        hotspotStage.style.setProperty('--pm3-hotspot-native-width', `${Math.min(hotspotBaseImage.naturalWidth, 1200)}px`);
+      };
+      hotspotBaseImage?.addEventListener('load', syncHotspotImageSize);
+      hotspotBaseImage?.addEventListener('error', () => {
+        const fallbackImage = imgUrl(col.image || motor.image);
+        if (hotspotBaseImage.src !== fallbackImage) hotspotBaseImage.src = fallbackImage;
+      }, { once: true });
+      if (hotspotBaseImage?.complete) syncHotspotImageSize();
       const positionHotspotCard = (button) => {
         if (!button || !hotspotStage || !hotspotCard) return;
         const stageRect = hotspotStage.getBoundingClientRect();

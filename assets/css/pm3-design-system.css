@@ -1579,7 +1579,7 @@ body.admin-bar .pm3-header { top: 32px; }
 #pm3-root .pm3-detail-service-points .pm3-icon { width: 15px; height: 15px; color: #0f766e; }
 #pm3-root .pm3-detail-features { background: #eeefec; }
 #pm3-root .pm3-detail-hotspot-layout { position: relative; margin-bottom: 18px; }
-#pm3-root .pm3-detail-hotspot-stage { position: relative; width: 100%; max-width: 860px; margin-inline: auto; overflow: visible; border: 1px solid #e2e3df; border-radius: 8px; background: #fff; }
+#pm3-root .pm3-detail-hotspot-stage { position: relative; width: 100%; max-width: var(--pm3-hotspot-native-width,700px); margin-inline: auto; overflow: visible; border: 1px solid #e2e3df; border-radius: 8px; background: #fff; }
 #pm3-root .pm3-detail-hotspot-base { display: block; width: 100%; height: auto; object-fit: contain; }
 #pm3-root .pm3-detail-hotspot-dot { position: absolute; z-index: 1; left: var(--hotspot-x); top: var(--hotspot-y); display: grid; width: 30px; height: 30px; padding: 0; place-items: center; transform: translate(-50%,-50%); border: 3px solid #08090a; border-radius: 50%; background: #fff; cursor: pointer; box-shadow: 0 1px 6px rgba(0,0,0,.26); transition: border-color .16s ease, transform .16s ease; }
 #pm3-root .pm3-detail-hotspot-dot span { width: 12px; height: 12px; border-radius: 50%; background: #08090a; }

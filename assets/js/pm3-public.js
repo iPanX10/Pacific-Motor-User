@@ -869,6 +869,7 @@
     let colorIdx = 0;
     let specTab = 0;
     let selectedHotspot = 0;
+    let hotspotTouchPinned = false;
     let hotspotResizeHandler = null;
 
     const visibleColors = () => colors.filter((color) => (color.variant_name || 'Standard') === activeVariant);
@@ -878,6 +879,7 @@
     const whatsappUrl = (color, message) => `https://wa.me/6281288997766?text=${encodeURIComponent(`${message} ${motor.name} warna ${color.name}`)}`;
 
     function draw() {
+      hotspotTouchPinned = false;
       const list = visibleColors();
       if (colorIdx >= list.length) colorIdx = 0;
       const col = currentColor();
@@ -958,7 +960,7 @@
               <div class="pm3-detail-hotspot-layout">
                 <div class="pm3-detail-hotspot-stage">
                   <img class="pm3-detail-hotspot-base" src="${hotspotBase}" alt="Tampilan ${esc(motor.name)} dengan penanda fitur" loading="lazy" />
-                  ${hotspotItems.map((item, idx) => `<button type="button" class="pm3-detail-hotspot-dot ${idx === selectedHotspot ? 'is-active' : ''}" style="--hotspot-x:${item.x}%;--hotspot-y:${item.y}%" aria-label="Lihat fitur ${esc(item.title)}" aria-expanded="${idx === selectedHotspot}" data-detail-hotspot="${idx}"><span></span></button>`).join('')}
+                  ${hotspotItems.map((item, idx) => `<button type="button" class="pm3-detail-hotspot-dot" style="--hotspot-x:${item.x}%;--hotspot-y:${item.y}%" aria-label="Lihat fitur ${esc(item.title)}" aria-expanded="false" data-detail-hotspot="${idx}"><span></span></button>`).join('')}
                   <article class="pm3-detail-hotspot-card" aria-live="polite" aria-atomic="true">${hotspot ? renderHotspotPanel(hotspot) : `<div class="pm3-detail-hotspot-copy"><h3>Fitur ${esc(motor.name)}</h3><p>${esc(motor.tagline || 'Informasi fitur kendaraan tersedia pada spesifikasi di bawah.')}</p></div>`}</article>
                 </div>
               </div>
@@ -1007,19 +1009,40 @@
           dot.classList.toggle('is-active', idx === selectedHotspot);
           dot.setAttribute('aria-expanded', String(idx === selectedHotspot));
         });
-        if (hotspotCard && selected) hotspotCard.innerHTML = renderHotspotPanel(selected);
+        if (hotspotCard && selected) {
+          hotspotCard.innerHTML = renderHotspotPanel(selected);
+          hotspotCard.classList.add('is-visible');
+        }
         positionHotspotCard(button);
+      };
+      const deactivateHotspot = (button) => {
+        if (hotspotCard) hotspotCard.classList.remove('is-visible');
+        button?.classList.remove('is-active');
+        button?.setAttribute('aria-expanded', 'false');
       };
       const hotspotButtons = [...root.querySelectorAll('[data-detail-hotspot]')];
       hotspotButtons.forEach((button) => {
         button.addEventListener('mouseenter', () => activateHotspot(button));
+        button.addEventListener('mouseleave', () => { if (!hotspotTouchPinned) deactivateHotspot(button); });
         button.addEventListener('focus', () => activateHotspot(button));
+        button.addEventListener('blur', () => { if (!hotspotTouchPinned) deactivateHotspot(button); });
         button.addEventListener('click', () => activateHotspot(button));
       });
+      root.onpointerdown = (event) => {
+        const hotspotButton = event.target.closest('[data-detail-hotspot]');
+        hotspotTouchPinned = Boolean(hotspotButton && event.pointerType === 'touch');
+        if (!hotspotButton) {
+          hotspotCard?.classList.remove('is-visible');
+          root.querySelectorAll('[data-detail-hotspot]').forEach((dot) => {
+            dot.classList.remove('is-active');
+            dot.setAttribute('aria-expanded', 'false');
+          });
+        }
+      };
       if (hotspotResizeHandler) window.removeEventListener('resize', hotspotResizeHandler);
       hotspotResizeHandler = () => positionHotspotCard(hotspotButtons[selectedHotspot]);
       window.addEventListener('resize', hotspotResizeHandler);
-      positionHotspotCard(hotspotButtons[selectedHotspot]);
+      hotspotCard?.classList.remove('is-visible');
       const productImage = root.querySelector('#pm3-detail-product-image');
       productImage?.addEventListener('error', () => {
         const fallback = imgUrl(col.image || motor.image);

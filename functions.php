@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('PM3_VERSION', '3.2.5');
+define('PM3_VERSION', '3.2.6');
 
 require_once get_template_directory() . '/inc/class-pm3-database.php';
 require_once get_template_directory() . '/inc/class-pm3-security.php';
@@ -66,13 +66,16 @@ function pm3_enqueue_assets() {
         );
     }
 
-    wp_enqueue_script(
-        'pm3-lucide',
-        'https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js',
-        array(),
-        '0.469.0',
-        true
-    );
+    $can_load_admin_dashboard = $is_admin_page && PM3_Security::can_manage_showroom();
+    if (!$is_admin_page || $can_load_admin_dashboard) {
+        wp_enqueue_script(
+            'pm3-lucide',
+            'https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js',
+            array(),
+            '0.469.0',
+            true
+        );
+    }
 
     $user = wp_get_current_user();
     $base_cfg = array(
@@ -84,7 +87,7 @@ function pm3_enqueue_assets() {
         'version'  => PM3_VERSION,
     );
 
-    if ($is_admin_page) {
+    if ($can_load_admin_dashboard) {
         wp_enqueue_script(
             'pm3-chartjs',
             'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js',
@@ -107,7 +110,7 @@ function pm3_enqueue_assets() {
             'role' => $user && !empty($user->roles) ? $user->roles[0] : '',
         );
         wp_localize_script('pm3-admin', 'PM3_CONFIG', $base_cfg);
-    } else {
+    } elseif (!$is_admin_page) {
         $deps = array('pm3-lucide');
         if ($is_detail_page) {
             wp_enqueue_script(

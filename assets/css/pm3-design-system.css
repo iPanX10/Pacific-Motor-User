@@ -801,6 +801,60 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* Dedicated Admin Shell (Matches Page 2 FigCraft) */
+.pm3-admin-login-body {
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 0%, #29313f 0, #171b22 48%, #101216 100%);
+}
+.pm3-admin-login { width: min(100%, 440px); }
+.pm3-admin-login-card {
+  padding: clamp(26px, 6vw, 42px);
+  color: #f8fafc;
+  background: #20252e;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 14px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.38);
+}
+.pm3-admin-login-brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.pm3-admin-login-brand span { display: grid; gap: 3px; }
+.pm3-admin-login-brand strong { font-size: 16px; letter-spacing: .04em; }
+.pm3-admin-login-brand em { color: #fb7185; font-style: normal; }
+.pm3-admin-login-brand small, .pm3-admin-login-eyebrow { color: #aab2bf; font-size: 10px; font-weight: 700; letter-spacing: .14em; }
+.pm3-admin-login-heading { margin: 34px 0 24px; }
+.pm3-admin-login-heading h1 { margin: 8px 0; color: #fff; font-size: 28px; }
+.pm3-admin-login-heading p { margin: 0; color: #aab2bf; font-size: 14px; line-height: 1.6; }
+#pm3-admin-loginform p { margin: 0 0 16px; }
+#pm3-admin-loginform label { display: block; margin-bottom: 7px; color: #e2e8f0; font-size: 13px; font-weight: 600; }
+#pm3-admin-loginform input[type="text"], #pm3-admin-loginform input[type="password"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  color: #f8fafc;
+  background: #171b22;
+  border: 1px solid #414957;
+  border-radius: 7px;
+}
+#pm3-admin-loginform input:focus { outline: 2px solid #fb7185; outline-offset: 2px; }
+#pm3-admin-loginform .login-remember { display: none; }
+#pm3-admin-loginform .login-submit { margin: 22px 0 0; }
+#pm3-admin-loginform input[type="submit"] {
+  width: 100%;
+  min-height: 46px;
+  color: #fff;
+  background: #e11d48;
+  border: 0;
+  border-radius: 7px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#pm3-admin-loginform input[type="submit"]:hover { background: #be123c; }
+.pm3-admin-login-back { display: block; margin-top: 22px; color: #cbd5e1; font-size: 13px; text-align: center; text-decoration: underline; text-underline-offset: 3px; }
+
 .pm3-admin-topbar {
   background: var(--pm3-carbon);
   color: #FFFFFF;

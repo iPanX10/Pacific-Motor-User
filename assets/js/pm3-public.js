@@ -257,7 +257,7 @@
       heroRotationTimer = window.setTimeout(() => {
         activeHero = (activeHero + 1) % heroModels.length;
         drawHero();
-      }, 5000);
+      }, 4000);
     };
 
     const cats = ['Semua', 'Matic', 'Sport', 'Cub', 'Electric'];

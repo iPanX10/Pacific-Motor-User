@@ -80,6 +80,7 @@ a { color: inherit; text-decoration: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  html { scroll-behavior: auto; }
 }
 
 /* Containers */
@@ -260,6 +261,47 @@ a { color: inherit; text-decoration: none; }
 .pm3-btn-sm { padding: 8px 14px; font-size: 13px; }
 .pm3-btn-full { width: 100%; }
 
+/* Homepage promotion banner: keep the action beside the copy on wide screens. */
+.pm3-promo-strip {
+  background: #111315;
+  color: #FFFFFF;
+  padding: 14px 0;
+  border-bottom: 1px solid #262A34;
+}
+
+.pm3-promo-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.pm3-promo-copy {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.pm3-promo-heading {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.pm3-promo-description {
+  margin: 0;
+  color: #B4B8BF;
+}
+
+.pm3-promo-action {
+  justify-self: end;
+  white-space: nowrap;
+}
+
 /* Semantic Badges */
 .pm3-badge {
   display: inline-flex;
@@ -307,8 +349,9 @@ a { color: inherit; text-decoration: none; }
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: 22% center;
+  object-fit: contain;
+  object-position: right center;
+  background: var(--pm3-carbon);
 }
 
 .pm3-hero-scrim {
@@ -649,6 +692,8 @@ a { color: inherit; text-decoration: none; }
   .pm3-mobile-toggle { display: inline-flex; }
   .pm3-hero-switcher { grid-template-columns: repeat(2, 1fr); }
   .pm3-catalog-grid, .pm3-pillars-grid, .pm3-form-grid-2, .pm3-footer-grid { grid-template-columns: 1fr; }
+  .pm3-promo-inner { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .pm3-promo-action { justify-self: start; }
 }
 
 
@@ -1329,4 +1374,114 @@ body.admin-bar .pm3-header { top: 32px; }
   .pm3-admin-topbar, .pm3-header, .pm3-footer, .pm3-btn, .pm3-toast, .pm3-compare-bar, #wpadminbar { display: none !important; }
   body { background: #FFFFFF !important; color: #000000 !important; }
   .pm3-card, .pm3-table-wrap { box-shadow: none !important; border: 1px solid #CCCCCC !important; }
+}
+
+/* Keep the complete banner visible on small screens; stack hero copy below it. */
+@media (max-width: 768px) {
+  .pm3-hero { display: flex; flex-direction: column; min-height: 0; padding-top: 0; }
+  /* Keep one stable image frame for every featured motorcycle. Using contain
+     preserves the complete source image, including transparent product renders. */
+  .pm3-hero-bg { position: relative; inset: auto; display: block; width: 100%; height: auto; aspect-ratio: 12 / 5; object-fit: contain; object-position: center; background: var(--pm3-carbon); }
+  .pm3-hero-scrim { display: none; }
+  .pm3-hero-content { max-width: none; padding: 24px 0; }
+}
+
+/* Shared public-site component rhythm: consistent text, controls and surfaces. */
+:root {
+  --pm3-radius-sm: 4px;
+  --pm3-radius-md: 8px;
+  --pm3-radius-lg: 12px;
+}
+
+#pm3-root {
+  font-family: var(--pm3-font-body);
+  color: var(--pm3-text-primary);
+}
+
+#pm3-root h1,
+#pm3-root h2,
+#pm3-root h3,
+#pm3-root h4,
+#pm3-root h5,
+#pm3-root h6 {
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+#pm3-root p,
+#pm3-root li {
+  line-height: 1.6;
+}
+
+#pm3-root .pm3-section { padding-block: 64px; }
+#pm3-root .pm3-section-head { margin-bottom: 28px; }
+
+#pm3-root .pm3-card,
+#pm3-root .pm3-bike-card,
+#pm3-root .pm3-pillar-card,
+#pm3-root .pm3-misi-card,
+#pm3-root .pm3-service-card,
+#pm3-root .pm3-sim-shell,
+#pm3-root .pm3-gallery-card,
+#pm3-root .pm3-ahass-split,
+#pm3-root .pm3-visi-box,
+#pm3-root .pm3-ahass-cta {
+  border-radius: var(--pm3-radius-lg);
+}
+
+#pm3-root .pm3-bike-img-wrap,
+#pm3-root .pm3-about-photo-wrap,
+#pm3-root .pm3-photo-stat,
+#pm3-root .pm3-exp-badge,
+#pm3-root .pm3-pillar-icon,
+#pm3-root .pm3-misi-icon,
+#pm3-root .pm3-ahass-subcard {
+  border-radius: var(--pm3-radius-md);
+}
+
+#pm3-root .pm3-btn {
+  min-height: 44px;
+  border-radius: var(--pm3-radius-md);
+  line-height: 1.25;
+}
+
+#pm3-root .pm3-btn-sm { min-height: 36px; }
+
+#pm3-root .pm3-input,
+#pm3-root .pm3-select,
+#pm3-root .pm3-textarea {
+  border-radius: var(--pm3-radius-md);
+  line-height: 1.4;
+}
+
+#pm3-root .pm3-tab,
+#pm3-root .pm3-quick-pill,
+#pm3-root .pm3-dp-card,
+#pm3-root .pm3-tenor-card {
+  border-radius: var(--pm3-radius-md);
+}
+
+#pm3-root .pm3-bike-card,
+#pm3-root .pm3-service-card,
+#pm3-root .pm3-pillar-card,
+#pm3-root .pm3-gallery-card {
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #pm3-root .pm3-bike-card:hover,
+  #pm3-root .pm3-service-card:hover,
+  #pm3-root .pm3-pillar-card:hover,
+  #pm3-root .pm3-gallery-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--pm3-border-strong);
+    box-shadow: 0 12px 28px rgba(17, 19, 21, 0.08);
+  }
+}
+
+@media (max-width: 768px) {
+  #pm3-root .pm3-section { padding-block: 40px; }
+  #pm3-root .pm3-section-head { margin-bottom: 20px; }
+  #pm3-root .pm3-btn { min-height: 44px; }
+  #pm3-root .pm3-btn-sm { min-height: 36px; }
 }

@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 class PM3_Database {
-    const DB_VERSION = '3.0.0';
+    const DB_VERSION = '3.0.1';
 
     public static function tables() {
         global $wpdb;
@@ -34,7 +34,23 @@ class PM3_Database {
             self::create_tables();
             self::register_roles_and_caps();
             self::seed_if_empty();
+            self::migrate_motor_images();
             update_option('pm3_db_version', self::DB_VERSION);
+        }
+    }
+
+    /** Keep catalog images aligned with their model, including existing installs. */
+    public static function migrate_motor_images() {
+        global $wpdb;
+        $t = self::tables();
+        $images = array(
+            'supra-gtr150' => 'colors/gtr150-matte-silver.webp',
+            'revo-fit'     => 'colors/revo-raving-red.webp',
+            'cuv-e'        => 'colors/cuve-matte-white.webp',
+        );
+
+        foreach ($images as $slug => $image) {
+            $wpdb->update($t['motors'], array('image' => $image), array('slug' => $slug));
         }
     }
 
@@ -410,8 +426,8 @@ class PM3_Database {
             'title'                => 'Promo Potong Tenor 1× MUF Motor',
             'description'          => 'Berlaku untuk seluruh pembelian kredit tenor 23, 29, dan 35 bulan melalui Mandiri Utama Finance (Bekasi & Cikarang).',
             'badge'                => 'POTONG TENOR 1×',
-            'valid_from'           => '2026-01-01',
-            'valid_until'          => '2026-12-31',
+            'valid_from'           => wp_date('Y-01-01'),
+            'valid_until'          => wp_date('Y-12-31'),
             'applicable_motor_ids' => 'ALL',
             'active'               => 1,
         ));
@@ -419,8 +435,8 @@ class PM3_Database {
             'title'                => 'Program Trade-In Honda Langsung Potong DP',
             'description'          => 'Tukar motor Honda lama Anda di showroom Cikarang Selatan. Hasil taksiran langsung mengurangi DP motor baru.',
             'badge'                => 'TRADE-IN RESMI',
-            'valid_from'           => '2026-01-01',
-            'valid_until'          => '2026-12-31',
+            'valid_from'           => wp_date('Y-01-01'),
+            'valid_until'          => wp_date('Y-12-31'),
             'applicable_motor_ids' => 'ALL',
             'active'               => 1,
         ));

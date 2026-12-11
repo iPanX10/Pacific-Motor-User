@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('PM3_VERSION', '3.0.0');
+define('PM3_VERSION', '3.1.0');
 
 require_once get_template_directory() . '/inc/class-pm3-database.php';
 require_once get_template_directory() . '/inc/class-pm3-security.php';
@@ -55,6 +55,16 @@ function pm3_enqueue_assets() {
         array('pm3-google-fonts'),
         PM3_VERSION
     );
+
+    if (!$is_admin_page && !is_admin()) {
+        wp_enqueue_script(
+            'pm3-motion-lib',
+            'https://cdn.jsdelivr.net/npm/motion@15.0.2/dist/motion.js',
+            array(),
+            '15.0.2',
+            true
+        );
+    }
 
     wp_enqueue_script(
         'pm3-lucide',
@@ -118,9 +128,43 @@ function pm3_enqueue_assets() {
             true
         );
         wp_localize_script('pm3-public', 'PM3_CONFIG', $base_cfg);
+
+        wp_enqueue_script(
+            'pm3-motion',
+            $theme_uri . '/assets/js/pm3-motion.js',
+            array('pm3-public', 'pm3-motion-lib'),
+            PM3_VERSION,
+            true
+        );
+    }
+
+    // Defer front-end scripts while keeping their declared dependency order.
+    // This remains compatible with the theme's WordPress 6.0 minimum.
+    global $wp_version;
+    if (version_compare($wp_version, '6.3', '>=')) {
+        foreach (array('pm3-lucide', 'pm3-motion-lib', 'pm3-public', 'pm3-motion') as $handle) {
+            if (wp_script_is($handle, 'enqueued')) {
+                wp_script_add_data($handle, 'strategy', 'defer');
+            }
+        }
     }
 }
 add_action('wp_enqueue_scripts', 'pm3_enqueue_assets');
+
+/** Establish early connections for the external font and version-pinned assets. */
+function pm3_resource_hints($hints, $relation_type) {
+    if ('preconnect' !== $relation_type) {
+        return $hints;
+    }
+
+    $hints[] = array('href' => 'https://fonts.googleapis.com');
+    $hints[] = array('href' => 'https://fonts.gstatic.com', 'crossorigin' => 'anonymous');
+    $hints[] = array('href' => 'https://cdn.jsdelivr.net', 'crossorigin' => 'anonymous');
+    $hints[] = array('href' => 'https://unpkg.com', 'crossorigin' => 'anonymous');
+
+    return $hints;
+}
+add_filter('wp_resource_hints', 'pm3_resource_hints', 10, 2);
 
 /**
  * Auto-create required WordPress pages safely without overwriting existing pages.

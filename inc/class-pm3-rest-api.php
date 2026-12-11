@@ -316,7 +316,17 @@ class PM3_REST_API {
     public static function get_public_promotions() {
         global $wpdb;
         $t = PM3_Database::tables();
-        $rows = $wpdb->get_results("SELECT id, title, description, badge, valid_from, valid_until, applicable_motor_ids FROM {$t['promotions']} WHERE active = 1 ORDER BY id DESC", ARRAY_A);
+        $today = current_time('Y-m-d');
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT id, title, description, badge, valid_from, valid_until, applicable_motor_ids
+             FROM {$t['promotions']}
+             WHERE active = 1
+               AND (valid_from IS NULL OR valid_from = '0000-00-00' OR valid_from <= %s)
+               AND (valid_until IS NULL OR valid_until = '0000-00-00' OR valid_until >= %s)
+             ORDER BY id DESC",
+            $today,
+            $today
+        ), ARRAY_A);
         return rest_ensure_response(array('ok' => true, 'data' => $rows));
     }
 
@@ -392,6 +402,7 @@ class PM3_REST_API {
         if (!empty($files['kk_file']['name'])) {
             $res = PM3_Security::save_private_upload($files['kk_file'], 'kk');
             if (is_wp_error($res)) {
+                PM3_Security::delete_private_upload($ktp_file);
                 return $res;
             }
             $kk_file = $res;
@@ -411,10 +422,15 @@ class PM3_REST_API {
         }
 
         $customer_id = self::upsert_customer($name, $phone, $area, $nik);
+        if ($customer_id < 1) {
+            PM3_Security::delete_private_upload($ktp_file);
+            PM3_Security::delete_private_upload($kk_file);
+            return new WP_Error('pm3_customer_save_failed', 'Data pelanggan gagal disimpan. Silakan coba lagi.', array('status' => 500));
+        }
         $booking_code = 'PM3-' . gmdate('ymd') . '-' . strtoupper(wp_generate_password(4, false, false));
         $now = current_time('mysql');
 
-        $wpdb->insert($t['bookings'], array(
+        $booking_saved = $wpdb->insert($t['bookings'], array(
             'booking_code'        => $booking_code,
             'customer_id'         => $customer_id,
             'motor_id'            => (int) $motor['id'],
@@ -435,6 +451,11 @@ class PM3_REST_API {
             'status_history_json' => wp_json_encode(array(array('status' => 'Baru', 'at' => $now, 'by' => 'Customer Web'))),
             'created_at'          => $now,
         ));
+        if ($booking_saved === false) {
+            PM3_Security::delete_private_upload($ktp_file);
+            PM3_Security::delete_private_upload($kk_file);
+            return new WP_Error('pm3_booking_save_failed', 'Pesanan gagal disimpan. Silakan coba lagi.', array('status' => 500));
+        }
 
         PM3_Database::log_activity('booking_created', 'booking', $booking_code, array('motor' => $motor['name'], 'method' => $method));
 
@@ -506,16 +527,22 @@ class PM3_REST_API {
         if (!empty($files['stnk_file']['name'])) {
             $res = PM3_Security::save_private_upload($files['stnk_file'], 'tradein-stnk');
             if (is_wp_error($res)) {
+                PM3_Security::delete_private_upload($photo_file);
                 return $res;
             }
             $stnk_file = $res;
         }
 
         $customer_id = self::upsert_customer($name, $phone, $area);
+        if ($customer_id < 1) {
+            PM3_Security::delete_private_upload($photo_file);
+            PM3_Security::delete_private_upload($stnk_file);
+            return new WP_Error('pm3_customer_save_failed', 'Data pelanggan gagal disimpan. Silakan coba lagi.', array('status' => 500));
+        }
         $code = 'TI-' . gmdate('ymd') . '-' . strtoupper(wp_generate_password(4, false, false));
         $now = current_time('mysql');
 
-        $wpdb->insert($t['trade_ins'], array(
+        $tradein_saved = $wpdb->insert($t['trade_ins'], array(
             'tradein_code'        => $code,
             'customer_id'         => $customer_id,
             'old_motor'           => $old_motor,
@@ -532,6 +559,11 @@ class PM3_REST_API {
             'status_history_json' => wp_json_encode(array(array('status' => 'Baru', 'at' => $now, 'by' => 'Customer Web'))),
             'created_at'          => $now,
         ));
+        if ($tradein_saved === false) {
+            PM3_Security::delete_private_upload($photo_file);
+            PM3_Security::delete_private_upload($stnk_file);
+            return new WP_Error('pm3_tradein_save_failed', 'Pengajuan trade-in gagal disimpan. Silakan coba lagi.', array('status' => 500));
+        }
 
         PM3_Database::log_activity('tradein_created', 'trade_in', $code, array('old_motor' => $old_motor, 'target' => $target_name));
 
@@ -1017,7 +1049,7 @@ class PM3_REST_API {
             'description'          => sanitize_textarea_field($req->get_param('description')),
             'badge'                => sanitize_text_field($req->get_param('badge') ?: 'PROMO'),
             'valid_from'           => sanitize_text_field($req->get_param('valid_from') ?: current_time('Y-m-d')),
-            'valid_until'          => sanitize_text_field($req->get_param('valid_until') ?: '2026-12-31'),
+            'valid_until'          => sanitize_text_field($req->get_param('valid_until') ?: wp_date('Y-12-31')),
             'applicable_motor_ids' => 'ALL',
             'active'               => 1,
         ));

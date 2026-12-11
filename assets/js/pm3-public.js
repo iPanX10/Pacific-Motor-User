@@ -265,14 +265,16 @@
       </section>
 
       ${promos.length ? `
-        <section style="background:#111315;color:#fff;padding:14px 0;border-bottom:1px solid #262A34;">
-          <div class="pm3-container" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
-            <div style="display:flex;align-items:center;gap:10px;font-size:13px;">
-              <span class="pm3-badge" style="background:#CC0000;color:#fff;">${esc(promos[0].badge)}</span>
-              <strong>${esc(promos[0].title)}</strong>
-              <span style="color:#94A3B8;">— ${esc(promos[0].description)}</span>
+        <section class="pm3-promo-strip">
+          <div class="pm3-container pm3-promo-inner">
+            <div class="pm3-promo-copy">
+              <div class="pm3-promo-heading">
+                <span class="pm3-badge" style="background:#CC0000;color:#fff;">${esc(promos[0].badge)}</span>
+                <strong>${esc(promos[0].title)}</strong>
+              </div>
+              <p class="pm3-promo-description">— ${esc(promos[0].description)}</p>
             </div>
-            <a class="pm3-btn pm3-btn-outline-dark pm3-btn-sm" href="#simulasi-kredit-home">Hitung Cicilan →</a>
+            <a class="pm3-btn pm3-btn-outline-dark pm3-btn-sm pm3-promo-action" href="#simulasi-kredit-home">Hitung Cicilan →</a>
           </div>
         </section>
       ` : ''}
@@ -487,11 +489,15 @@
     const simCtrl = mountCreditSimulator(root.querySelector('#pm3-home-sim-slot'), motors);
 
     function drawHero() {
-      const hm = heroModels[activeHero].motor;
       const slot = root.querySelector('#pm3-home-hero-slot');
+      const hm = heroModels[activeHero].motor;
+      const officialHero = hm.id === 'pcx-160-abs'
+        ? 'https://imagewebsite.astra-honda.com/uploads/product-draft/lifestyle/life-style-banner-1920x800-01-11022026-041050.jpg'
+        : '';
+      const heroSource = officialHero || hm.heroImage || hm.image || 'hero-pcx160.webp';
       slot.innerHTML = `
         <section class="pm3-hero">
-          <img class="pm3-hero-bg" src="${imgUrl(hm.heroImage || 'hero-pcx160.webp')}" alt="${esc(hm.name)}" />
+          <img class="pm3-hero-bg" src="${/^https?:/.test(heroSource) ? heroSource : imgUrl(heroSource)}" alt="${esc(hm.name)}" />
           <div class="pm3-hero-scrim" aria-hidden="true"></div>
           <div class="pm3-container">
             <div class="pm3-hero-content">

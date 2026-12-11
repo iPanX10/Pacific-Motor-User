@@ -156,4 +156,16 @@ class PM3_Security {
 
         return $safe_name;
     }
+
+    /** Remove a previously saved private file when its related DB write fails. */
+    public static function delete_private_upload($filename) {
+        $name = basename(sanitize_file_name((string) $filename));
+        if ($name === '') {
+            return;
+        }
+        $path = trailingslashit(self::private_upload_dir()) . $name;
+        if (is_file($path)) {
+            @unlink($path);
+        }
+    }
 }

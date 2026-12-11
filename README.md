@@ -1,32 +1,189 @@
-# Pacific Motor 3 — WordPress Dealership Platform (v3.0.0)
+<div align="center">
 
-Custom WordPress theme & full-stack dealership application for **Pacific Motor 3 (Dealer Resmi Sepeda Motor Honda & Bengkel AHASS — Cikarang Selatan, Bekasi)** using the *Precision Showroom* design system.
+# Pacific Motor 3
 
-## 1. Architecture Overview
-- **Backend & Database (`inc/class-pm3-database.php`):** 8 versioned custom MySQL tables (`{$wpdb->prefix}pm3_*`) managed via `dbDelta()` (`pm3_db_version = 3.0.0`): `motors`, `variants`, `stock_movements`, `customers`, `bookings`, `trade_ins`, `promotions`, `activity_logs`.
-- **Security Layer (`inc/class-pm3-security.php`):** WordPress auth + custom role/capability (`pm3_manage_showroom`, `pm3_sales`), NIK HMAC-SHA256 hashing + masking, Indonesian phone & 16-digit NIK validation, private upload directory (`wp-content/uploads/pm3-private/` blocked via `.htaccess` + `index.php`), IP transient rate limiting, 60s duplicate-booking guard, and explicit booking/trade-in state machines.
-- **REST API (`inc/class-pm3-rest-api.php`):**
-  - Public (`pm3/v1`): `GET /motors`, `GET /motors/{slug}`, `GET /promotions`, `POST /bookings`, `POST /trade-ins`, `GET /track`
-  - Admin (`pm3/v1/admin/*`, authenticated + capability + WP REST Nonce): `/dashboard`, `/bookings`, `/trade-ins`, `/customers`, `/motors`, `/variants/{id}/stock`, `/promotions`, `/reports`, `/reports/export` (CSV), `/activity-logs`, `/files/{name}`, `/migrate-localstorage`.
-- **Split Frontend Bundles (`functions.php`):**
-  - Public pages load only `pm3-public.js` (+ `pm3-specs.js` on `/detail-motor/`) — zero Chart.js or admin code.
-  - `/admin-panel/` loads `chart.js` + `pm3-admin.js` behind `auth_redirect()` + `PM3_Security::can_manage_showroom()`.
+**Website dealer motor Honda & bengkel AHASS, lengkap dengan dashboard operasional showroom.**<br />
+Tema WordPress custom dengan desain *Precision Showroom* untuk Cikarang Selatan, Bekasi.
 
-## 2. Installation & Local Setup
-1. Upload `pacific-motor-3-wp.zip` via **WP Admin → Appearance → Themes → Add New → Upload Theme** and activate.
-2. Set **Settings → Permalinks → Post name (`/%postname%/`)**.
-3. On first page load, the theme automatically creates the 8 database tables, seeds 11 Honda models + 35 WebP color variants + 2 promotions, and creates all 8 required pages (`/katalog/`, `/detail-motor/`, `/simulasi-kredit/`, `/pemesanan/`, `/konfirmasi/`, `/trade-in/`, `/cek-status/`, `/admin-panel/`).
+![WordPress](https://img.shields.io/badge/WordPress-6.0%2B-21759B?style=for-the-badge&logo=wordpress&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-8.0%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-database-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Version](https://img.shields.io/badge/versi-3.2.1-E11D48?style=for-the-badge)
 
-## 3. Legacy `localStorage` Migration
-If a showroom browser still holds prototype orders/trade-ins in `localStorage` (`pm3_store_v2_*`), logging into `/admin-panel/` automatically displays an **Impor ke Database** banner that safely imports unique records via `POST /wp-json/pm3/v1/admin/migrate-localstorage` without duplicating existing codes.
+[Fitur](#-fitur) •
+[Instalasi](#-instalasi) •
+[REST API](#-rest-api) •
+[Keamanan](#-keamanan) •
+[Testing](#-testing)
 
-## 4. Automated Testing
-Run the REST API & Security test suite against a running local WordPress instance:
-```powershell
-node C:\Magang\pacific-motor-3-wp\tests\pm3-api.test.mjs http://localhost:10005
+<br />
+
+<img src="assets/images/hero-pcx160.webp" alt="Banner Honda PCX 160" width="100%" />
+
+</div>
+
+---
+
+## ✨ Fitur
+
+### 🏍️ Untuk pelanggan
+
+| Fitur | Keterangan |
+|---|---|
+| **Katalog motor** | Model Honda matic, sport, cub, dan listrik beserta pilihan warna |
+| **Detail motor** | Spesifikasi dan titik fitur interaktif (*hotspot*) |
+| **Simulasi kredit** | Estimasi cicilan berdasarkan DP, tenor, dan leasing |
+| **Pemesanan online** | Kredit atau cash, dengan unggah KTP & KK (opsional) |
+| **Trade-in** | Ajukan tukar tambah motor lama, bisa sertakan foto & STNK |
+| **Cek status** | Lacak pengajuan dengan kode referensi + 4 digit terakhir nomor WhatsApp |
+
+### 🛠️ Untuk admin showroom
+
+- 📊 Dashboard ringkasan pesanan, trade-in, dan stok menipis
+- 📋 Kelola pesanan dengan alur status yang terkontrol
+- 🔁 Taksiran dan tindak lanjut trade-in
+- 🏍️ Kelola motor, gambar, dan stok per warna
+- 👥 Data pelanggan dan riwayat pengajuannya
+- 🎁 Kelola promo
+- 📤 Laporan dengan ekspor CSV, plus log aktivitas
+
+## 🧱 Teknologi
+
+| Bagian | Dipakai |
+|---|---|
+| Backend | PHP, WordPress REST API |
+| Database | MySQL (8 tabel custom `pm3_*`) |
+| Frontend | JavaScript vanilla, CSS design system sendiri |
+| Library | [Lucide](https://lucide.dev), [Motion](https://motion.dev), [Chart.js](https://www.chartjs.org) (khusus admin) |
+| Font | Barlow Condensed, IBM Plex Sans, IBM Plex Mono |
+
+## 🚀 Instalasi
+
+**Syarat:** WordPress 6.0+, PHP 8.0+, dan MySQL.
+
+1. Clone langsung ke folder tema WordPress:
+
+   ```bash
+   cd wp-content/themes
+   git clone https://github.com/iPanX10/Pacific-Motor-User.git pacific-motor-3
+   ```
+
+2. Aktifkan tema di **WP Admin → Appearance → Themes**.
+3. Atur **Settings → Permalinks → Post name**.
+4. Buka website. Tema otomatis membuat tabel database, halaman yang dibutuhkan, serta data awal (11 model motor, 35 varian warna, dan 2 promo).
+
+### Halaman yang dibuat otomatis
+
+| URL | Isi |
+|---|---|
+| `/katalog/` | Katalog motor |
+| `/detail-motor/` | Detail dan spesifikasi |
+| `/simulasi-kredit/` | Simulasi cicilan |
+| `/pemesanan/` | Form pemesanan |
+| `/konfirmasi/` | Konfirmasi pesanan |
+| `/trade-in/` | Form tukar tambah |
+| `/cek-status/` | Lacak pengajuan |
+| `/admin-panel/` | Dashboard admin (wajib login) |
+
+Akses admin diberikan ke role **Administrator** dan **PM3 Sales Representative**.
+
+## 📂 Struktur Proyek
+
+```text
+.
+├── assets/
+│   ├── css/               # Design system
+│   ├── data/              # Spesifikasi motor
+│   ├── images/            # Gambar WebP & varian warna
+│   └── js/                # Skrip publik, admin, dan animasi
+├── inc/
+│   ├── class-pm3-database.php    # Skema & data awal
+│   ├── class-pm3-rest-api.php    # Endpoint REST
+│   └── class-pm3-security.php    # Validasi & keamanan
+├── tests/                 # Tes API & keamanan
+├── page-*.php             # Template halaman
+├── front-page.php         # Beranda
+├── functions.php          # Bootstrap tema
+└── style.css              # Metadata tema
 ```
 
-## 5. Production Deployment Checklist
-- Enforce HTTPS/TLS (`FORCE_SSL_ADMIN`), security headers (CSP, HSTS, `X-Frame-Options`), and disable `WP_DEBUG_DISPLAY`.
-- Verify `wp-content/uploads/pm3-private/` returns HTTP `403` on direct web access (for Nginx hosts, add `location ~* /uploads/pm3-private/ { deny all; }`).
-- Configure automated daily MySQL + `pm3-private` backups and SMTP/WhatsApp Business notifications.
+## 🔌 REST API
+
+Base URL: `/wp-json/pm3/v1`
+
+**Publik**
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/motors` | Daftar motor |
+| `GET` | `/motors/{slug}` | Detail motor |
+| `GET` | `/promotions` | Promo aktif |
+| `POST` | `/bookings` | Kirim pemesanan |
+| `POST` | `/trade-ins` | Kirim pengajuan trade-in |
+| `GET` | `/track` | Cek status |
+
+<details>
+<summary><b>Endpoint admin</b> (butuh login, izin <code>pm3_manage_showroom</code>, dan nonce)</summary>
+
+<br />
+
+Semua diawali `/admin`.
+
+| Method | Endpoint |
+|---|---|
+| `GET` | `/dashboard` |
+| `GET` `POST` | `/bookings` |
+| `PATCH` | `/bookings/{id}` |
+| `GET` | `/trade-ins` |
+| `PATCH` | `/trade-ins/{id}` |
+| `GET` | `/customers`, `/customers/{id}` |
+| `GET` `POST` | `/motors` |
+| `PATCH` `DELETE` | `/motors/{id}` |
+| `POST` | `/variants/{id}/stock` |
+| `GET` `POST` | `/promotions` |
+| `PATCH` | `/promotions/{id}` |
+| `GET` | `/reports`, `/reports/export` |
+| `GET` | `/activity-logs` |
+| `GET` | `/files/{name}` |
+| `POST` | `/migrate-localstorage` |
+
+</details>
+
+## 🔐 Keamanan
+
+- NIK disimpan dalam bentuk hash HMAC-SHA256 dan versi tersamar
+- Dokumen unggahan disimpan di folder privat `wp-content/uploads/pm3-private/`
+- Validasi nomor telepon Indonesia dan NIK 16 digit
+- Rate limiting per IP pada endpoint pemesanan, trade-in, dan cek status
+- Pencegah pesanan ganda dalam 60 detik
+- Transisi status pesanan dan trade-in dibatasi
+
+## 🧪 Testing
+
+Jalankan dengan Node.js 18+ terhadap WordPress lokal yang sedang aktif:
+
+```bash
+node tests/pm3-api.test.mjs http://localhost:10005
+```
+
+> Gunakan hanya di lingkungan lokal atau staging.
+
+## 📦 Checklist Produksi
+
+- [ ] Aktifkan HTTPS dan `FORCE_SSL_ADMIN`
+- [ ] Matikan `WP_DEBUG_DISPLAY`
+- [ ] Pasang security header (CSP, HSTS, `X-Frame-Options`)
+- [ ] Pastikan `pm3-private/` tidak bisa diakses langsung (Nginx: `location ~* /uploads/pm3-private/ { deny all; }`)
+- [ ] Hapus data contoh (pelanggan, pesanan, dan trade-in awal)
+- [ ] Sesuaikan nomor telepon, WhatsApp, email, dan tautan media sosial di footer
+- [ ] Verifikasi harga OTR, bunga leasing, dan masa berlaku promo
+- [ ] Jadwalkan backup database dan folder privat
+
+---
+
+<div align="center">
+
+**Pacific Motor 3** · Cikarang Selatan, Bekasi
+
+</div>

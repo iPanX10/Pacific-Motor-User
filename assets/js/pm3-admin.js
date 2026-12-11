@@ -10,7 +10,7 @@
 
   const CFG = window.PM3_CONFIG || { themeUrl: '.', homeUrl: '/', restUrl: '/wp-json/pm3/v1/', nonce: '', logoutUrl: '/', currentUser: { name: 'Admin' } };
   const fmtRp = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
-  const imgUrl = (file) => `${CFG.themeUrl}/assets/images/${file}`;
+  const imgUrl = (file) => /^https?:\/\//i.test(String(file || '')) ? String(file) : `${CFG.themeUrl}/assets/images/${file}`;
   const ico = (name, cls = 'pm3-icon') => `<i data-lucide="${name}" class="${cls}" aria-hidden="true"></i>`;
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -673,11 +673,25 @@
 
       const sel = state.bookings.find((o) => o.id === state.selectedBookingId);
       let html = '';
+      let nextUnitColorIndex = 1;
+      const renderUnitColorRow = (index) => `
+        <div class="pm3-card" data-mu-color-row="${index}" style="display:grid;gap:12px;padding:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <strong>Warna ${index + 1}</strong>
+            ${index ? `<button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-remove-mu-color="${index}">Hapus</button>` : ''}
+          </div>
+          <div class="pm3-form-grid-2">
+            <div class="pm3-field"><label class="pm3-label" for="mu-color-name-${index}">Nama warna *</label><input id="mu-color-name-${index}" class="pm3-input" data-mu-color-name required placeholder="Contoh: Matte Black" /></div>
+            <div class="pm3-field"><label class="pm3-label" for="mu-color-hex-${index}">Kode warna *</label><div style="display:flex;align-items:center;gap:10px;"><input id="mu-color-hex-${index}" data-mu-color-hex type="color" value="#111315" style="width:54px;height:44px;padding:4px;border:1px solid var(--pm3-border-strong);border-radius:8px;background:#fff;" /><span class="pm3-mono" data-mu-hex-label>#111315</span></div></div>
+            <div class="pm3-field"><label class="pm3-label" for="mu-color-stock-${index}">Stok warna ini *</label><input id="mu-color-stock-${index}" data-mu-color-stock class="pm3-input" type="number" min="0" required value="0" /></div>
+            <div class="pm3-field"><label class="pm3-label" for="mu-color-image-${index}">Foto warna (opsional)</label><input id="mu-color-image-${index}" data-mu-color-image data-preview="mu-color-preview-${index}" class="pm3-input" type="file" accept="image/jpeg,image/png,image/webp" /><img id="mu-color-preview-${index}" alt="Pratinjau warna ${index + 1}" hidden style="width:100%;height:110px;object-fit:contain;background:var(--pm3-surface-canvas);border-radius:8px;padding:8px;" /></div>
+          </div>
+        </div>`;
 
       if (state.modal === 'add-unit') {
         html = `
           <div class="pm3-modal-backdrop" data-close-modal="1" role="dialog" aria-modal="true" aria-label="Tambah Unit Baru">
-            <div class="pm3-modal" onclick="event.stopPropagation()">
+            <div class="pm3-modal" style="max-width:760px;" onclick="event.stopPropagation()">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><h2 class="pm3-display" style="font-size:26px;">TAMBAH UNIT BARU</h2><button type="button" class="pm3-page-btn" data-close-modal="1" aria-label="Tutup">✕</button></div>
               <form id="mdl-add-unit" style="display:grid;gap:14px;">
                 <div class="pm3-field"><label class="pm3-label" for="mu-name">Nama Tipe Motor *</label><input id="mu-name" class="pm3-input" required placeholder="Contoh: NEW STYLO 160 ABS" /></div>
@@ -685,8 +699,12 @@
                   <div class="pm3-field"><label class="pm3-label" for="mu-code">Kode Tipe *</label><input id="mu-code" class="pm3-input" required placeholder="S1Y02Q10S4 A/T" /></div>
                   <div class="pm3-field"><label class="pm3-label" for="mu-cat">Kategori</label><select id="mu-cat" class="pm3-select"><option>Matic</option><option>Sport</option><option>Cub</option><option>Electric</option></select></div>
                   <div class="pm3-field"><label class="pm3-label" for="mu-otr">Harga OTR (Rp) *</label><input id="mu-otr" class="pm3-input" type="number" min="1000000" required value="30425000" /></div>
-                  <div class="pm3-field"><label class="pm3-label" for="mu-stk">Stok Awal *</label><input id="mu-stk" class="pm3-input" type="number" min="0" required value="4" /></div>
                 </div>
+                <div class="pm3-field"><label class="pm3-label" for="mu-image">Foto utama motor *</label><input id="mu-image" class="pm3-input" type="file" accept="image/jpeg,image/png,image/webp" required /><small style="color:var(--pm3-text-muted);">JPG, PNG, atau WebP. Maksimal 8 MB.</small><img id="mu-image-preview" alt="Pratinjau foto utama motor" hidden style="width:100%;height:180px;object-fit:contain;background:var(--pm3-surface-canvas);border-radius:8px;padding:10px;" /></div>
+                <section style="display:grid;gap:12px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;"><div><h3 class="pm3-display" style="font-size:20px;margin:0;">WARNA &amp; STOK</h3><small style="color:var(--pm3-text-muted);">Foto per warna opsional; jika kosong akan memakai foto utama.</small></div><button type="button" id="mu-add-color" class="pm3-btn pm3-btn-outline pm3-btn-sm">+ Tambah warna</button></div>
+                  <div id="mu-color-rows" style="display:grid;gap:12px;">${renderUnitColorRow(0)}</div>
+                </section>
                 <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-close-modal="1">Batal</button><button type="submit" class="pm3-btn pm3-btn-primary pm3-btn-sm">Simpan ke Database</button></div>
               </form>
             </div>
@@ -740,12 +758,57 @@
 
       slot.innerHTML = html;
       slot.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', () => { state.modal = null; renderModal(); }));
+      slot.querySelector('#mu-add-color')?.addEventListener('click', () => {
+        const rows = slot.querySelector('#mu-color-rows');
+        if (rows.querySelectorAll('[data-mu-color-row]').length >= 12) { showToast('Maksimal 12 warna per unit.', true); return; }
+        const index = nextUnitColorIndex++;
+        rows.insertAdjacentHTML('beforeend', renderUnitColorRow(index));
+      });
+      slot.querySelector('#mu-color-rows')?.addEventListener('click', (e) => {
+        const remove = e.target.closest('[data-remove-mu-color]');
+        if (remove) remove.closest('[data-mu-color-row]')?.remove();
+      });
+      slot.querySelector('#mdl-add-unit')?.addEventListener('input', (e) => {
+        if (e.target.matches('[data-mu-color-hex]')) e.target.closest('.pm3-field')?.querySelector('[data-mu-hex-label]')?.replaceChildren(document.createTextNode(e.target.value.toUpperCase()));
+      });
+      slot.querySelector('#mdl-add-unit')?.addEventListener('change', (e) => {
+        const input = e.target;
+        if (!input.matches('#mu-image, [data-mu-color-image]') || !input.files?.[0]) return;
+        const preview = slot.querySelector(`#${input.id === 'mu-image' ? 'mu-image-preview' : input.dataset.preview}`);
+        if (preview) {
+          preview.src = URL.createObjectURL(input.files[0]);
+          preview.hidden = false;
+        }
+      });
       slot.querySelector('#mdl-add-unit')?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const form = e.currentTarget;
+        const submit = form.querySelector('[type="submit"]');
+        const rows = [...form.querySelectorAll('[data-mu-color-row]')];
+        if (!rows.length) { showToast('Tambahkan minimal satu warna motor.', true); return; }
+        const body = new FormData();
+        body.append('name', form.querySelector('#mu-name').value.trim());
+        body.append('code', form.querySelector('#mu-code').value.trim());
+        body.append('category', form.querySelector('#mu-cat').value);
+        body.append('otr', form.querySelector('#mu-otr').value);
+        body.append('motor_image', form.querySelector('#mu-image').files[0]);
+        const variants = rows.map((row, index) => {
+          const image = row.querySelector('[data-mu-color-image]').files[0];
+          if (image) body.append(`variant_image_${index}`, image);
+          return {
+            color_name: row.querySelector('[data-mu-color-name]').value.trim(),
+            color_hex: row.querySelector('[data-mu-color-hex]').value,
+            stock: Number(row.querySelector('[data-mu-color-stock]').value),
+            upload_key: `variant_image_${index}`,
+          };
+        });
+        body.append('variants', JSON.stringify(variants));
+        submit.disabled = true;
+        submit.textContent = 'Mengunggah…';
         try {
-          await api('admin/motors', { method: 'POST', body: { name: slot.querySelector('#mu-name').value, code: slot.querySelector('#mu-code').value, category: slot.querySelector('#mu-cat').value, otr: Number(slot.querySelector('#mu-otr').value), stock: Number(slot.querySelector('#mu-stk').value) } });
+          await api('admin/motors', { method: 'POST', body });
           state.modal = null; showToast('Unit baru tersimpan di database!'); await refreshData();
-        } catch (err) { showToast(err.message, true); }
+        } catch (err) { showToast(err.message, true); submit.disabled = false; submit.textContent = 'Simpan ke Database'; }
       });
       slot.querySelector('#mdl-manual-ord')?.addEventListener('submit', async (e) => {
         e.preventDefault();

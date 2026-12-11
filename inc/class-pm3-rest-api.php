@@ -903,6 +903,43 @@ class PM3_REST_API {
         return rest_ensure_response(array('ok' => true, 'data' => self::format_motors(true)));
     }
 
+    /** Import a validated product photo into the public WordPress Media Library. */
+    private static function create_motor_attachment($file, $title) {
+        if (empty($file) || empty($file['name'])) {
+            return '';
+        }
+        if (!empty($file['error']) && (int) $file['error'] !== UPLOAD_ERR_OK) {
+            return new WP_Error('pm3_motor_image_upload', 'Unggah gambar gagal (kode ' . (int) $file['error'] . ').', array('status' => 400));
+        }
+        if (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name']) && !is_file($file['tmp_name'])) {
+            return new WP_Error('pm3_motor_image_missing', 'Berkas gambar tidak diterima dengan benar.', array('status' => 400));
+        }
+        if ((int) $file['size'] > 8 * MB_IN_BYTES) {
+            return new WP_Error('pm3_motor_image_too_large', 'Ukuran setiap gambar maksimal 8 MB.', array('status' => 400));
+        }
+
+        $allowed = array('jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp');
+        $checked = wp_check_filetype_and_ext($file['tmp_name'], $file['name'], $allowed);
+        if (empty($checked['ext']) || empty($checked['type'])) {
+            return new WP_Error('pm3_motor_image_type', 'Gunakan gambar JPG, PNG, atau WebP.', array('status' => 400));
+        }
+
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        require_once ABSPATH . 'wp-admin/includes/image.php';
+        require_once ABSPATH . 'wp-admin/includes/media.php';
+        $attachment_id = media_handle_sideload($file, 0, sanitize_text_field($title));
+        if (is_wp_error($attachment_id)) {
+            return $attachment_id;
+        }
+
+        $url = wp_get_attachment_url($attachment_id);
+        if (!$url) {
+            wp_delete_attachment($attachment_id, true);
+            return new WP_Error('pm3_motor_image_url', 'WordPress gagal membuat URL gambar.', array('status' => 500));
+        }
+        return array('id' => (int) $attachment_id, 'url' => esc_url_raw($url));
+    }
+
     public static function create_admin_motor($req) {
         global $wpdb;
         $t = PM3_Database::tables();
@@ -911,13 +948,32 @@ class PM3_REST_API {
         $code     = sanitize_text_field($req->get_param('code'));
         $category = sanitize_text_field($req->get_param('category') ?: 'Matic');
         $otr      = (int) $req->get_param('otr');
-        $stock    = max(0, (int) $req->get_param('stock'));
-        $color    = sanitize_text_field($req->get_param('color_name') ?: 'Standard Black');
-        $hex      = sanitize_hex_color($req->get_param('color_hex')) ?: '#111315';
         $tagline  = sanitize_textarea_field($req->get_param('tagline'));
 
         if (!$name || !$code || $otr <= 0) {
             return new WP_Error('pm3_invalid_motor', 'Nama, kode tipe, dan harga OTR (>0) wajib diisi.', array('status' => 400));
+        }
+
+        $variants = $req->get_param('variants');
+        if (is_string($variants)) {
+            $variants = json_decode($variants, true);
+        }
+        if (!is_array($variants) || count($variants) < 1 || count($variants) > 12) {
+            return new WP_Error('pm3_invalid_variants', 'Tambahkan 1 sampai 12 varian warna.', array('status' => 400));
+        }
+
+        $files = $req->get_file_params();
+        if (empty($files['motor_image'])) {
+            return new WP_Error('pm3_motor_image_required', 'Foto utama motor wajib diunggah.', array('status' => 400));
+        }
+        $total_upload_bytes = (int) ($files['motor_image']['size'] ?? 0);
+        foreach ($files as $key => $upload) {
+            if ($key !== 'motor_image' && is_array($upload) && !empty($upload['name'])) {
+                $total_upload_bytes += (int) ($upload['size'] ?? 0);
+            }
+        }
+        if ($total_upload_bytes > 32 * MB_IN_BYTES) {
+            return new WP_Error('pm3_motor_images_too_large', 'Total ukuran semua gambar maksimal 32 MB.', array('status' => 400));
         }
 
         $slug = sanitize_title($name);
@@ -925,7 +981,48 @@ class PM3_REST_API {
             $slug .= '-' . wp_generate_password(3, false, false);
         }
 
-        $wpdb->insert($t['motors'], array(
+        $variant_data = array();
+        foreach (array_values($variants) as $variant) {
+            $color_name = sanitize_text_field($variant['color_name'] ?? '');
+            $color_hex = sanitize_hex_color($variant['color_hex'] ?? '');
+            $upload_key = sanitize_key($variant['upload_key'] ?? '');
+            if (!$color_name || !$color_hex) {
+                return new WP_Error('pm3_invalid_color', 'Nama dan kode warna wajib diisi untuk setiap varian.', array('status' => 400));
+            }
+            if ($upload_key && !preg_match('/^variant_image_[0-9]+$/', $upload_key)) {
+                return new WP_Error('pm3_invalid_color_image', 'Data gambar varian tidak valid.', array('status' => 400));
+            }
+            $variant_data[] = array(
+                'name' => $color_name,
+                'hex' => $color_hex,
+                'stock' => max(0, (int) ($variant['stock'] ?? 0)),
+                'file' => $upload_key && isset($files[$upload_key]) ? $files[$upload_key] : null,
+            );
+        }
+
+        $main_image = self::create_motor_attachment($files['motor_image'], $name);
+        if (is_wp_error($main_image)) {
+            return $main_image;
+        }
+        $attachments = array($main_image['id']);
+        foreach ($variant_data as $index => &$variant) {
+            if (empty($variant['file'])) {
+                $variant['image'] = $main_image['url'];
+                continue;
+            }
+            $variant_image = self::create_motor_attachment($variant['file'], $name . ' - ' . $variant['name']);
+            if (is_wp_error($variant_image)) {
+                foreach ($attachments as $attachment_id) {
+                    wp_delete_attachment($attachment_id, true);
+                }
+                return $variant_image;
+            }
+            $attachments[] = $variant_image['id'];
+            $variant['image'] = $variant_image['url'];
+        }
+        unset($variant);
+
+        $motor_saved = $wpdb->insert($t['motors'], array(
             'slug'       => $slug,
             'code'       => $code,
             'name'       => $name,
@@ -934,25 +1031,41 @@ class PM3_REST_API {
             'model_year' => 2026,
             'otr'        => $otr,
             'tagline'    => $tagline ?: 'Unit resmi Astra Honda Motor tersedia di Pacific Motor 3.',
-            'image'      => 'pcx160-abs.webp',
+            'image'      => $main_image['url'],
             'specs_json' => wp_json_encode(array('mesin' => 'Honda eSP+ 2026', 'rem' => 'CBS / ABS', 'bagasi' => '18 Liter', 'tangki' => '5,5 Liter', 'transmisi' => 'Otomatis')),
             'visible'    => 1,
             'featured'   => 0,
             'archived'   => 0,
         ));
         $mid = (int) $wpdb->insert_id;
+        if ($motor_saved === false || $mid < 1) {
+            foreach ($attachments as $attachment_id) {
+                wp_delete_attachment($attachment_id, true);
+            }
+            return new WP_Error('pm3_motor_save_failed', 'Data unit gagal disimpan. Silakan coba lagi.', array('status' => 500));
+        }
 
-        $wpdb->insert($t['variants'], array(
-            'motor_id'     => $mid,
-            'variant_name' => 'Standard',
-            'color_name'   => $color,
-            'color_hex'    => $hex,
-            'price'        => $otr,
-            'stock'        => $stock,
-            'image'        => 'pcx160-abs.webp',
-        ));
+        foreach ($variant_data as $variant) {
+            $variant_saved = $wpdb->insert($t['variants'], array(
+                'motor_id'     => $mid,
+                'variant_name' => $variant['name'],
+                'color_name'   => $variant['name'],
+                'color_hex'    => $variant['hex'],
+                'price'        => $otr,
+                'stock'        => $variant['stock'],
+                'image'        => $variant['image'],
+            ));
+            if ($variant_saved === false) {
+                $wpdb->delete($t['variants'], array('motor_id' => $mid));
+                $wpdb->delete($t['motors'], array('id' => $mid));
+                foreach ($attachments as $attachment_id) {
+                    wp_delete_attachment($attachment_id, true);
+                }
+                return new WP_Error('pm3_variant_save_failed', 'Varian warna gagal disimpan. Silakan coba lagi.', array('status' => 500));
+            }
+        }
 
-        PM3_Database::log_activity('motor_created', 'motor', $slug, array('name' => $name, 'otr' => $otr));
+        PM3_Database::log_activity('motor_created', 'motor', $slug, array('name' => $name, 'otr' => $otr, 'variants' => count($variant_data)));
         return new WP_REST_Response(array('ok' => true, 'data' => array('id' => $mid, 'slug' => $slug)), 201);
     }
 

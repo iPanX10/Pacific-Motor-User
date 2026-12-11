@@ -23,7 +23,7 @@
   ];
 
   const fmtRp = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
-  const imgUrl = (file) => `${CFG.themeUrl}/assets/images/${file}`;
+  const imgUrl = (file) => /^https?:\/\//i.test(String(file || '')) ? String(file) : `${CFG.themeUrl}/assets/images/${file}`;
   const ico = (name, cls = 'pm3-icon') => `<i data-lucide="${name}" class="${cls}" aria-hidden="true"></i>`;
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

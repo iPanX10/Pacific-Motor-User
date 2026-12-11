@@ -707,103 +707,296 @@
     drawListAndCompare();
   }
 
+  /* Official AHM product photography. URLs were reviewed from each product
+     page; local theme images remain a fallback for discontinued/missing colors. */
+  const AHM_DETAIL_MEDIA = {
+    'pcx-160-abs': {
+      url: 'https://www.astra-honda.com/product/pcx',
+      hero: 'https://imagewebsite.astra-honda.com/uploads/product-draft/lifestyle/life-style-banner-1920x800-01-11022026-041050.jpg',
+      colors: {
+        'phenomenal blue': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-warna-515x504-01-2-11022026-055530.png',
+        'phenomenal green': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-warna-515x504-02-2-11022026-055532.png',
+        'phenomenal silver': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-warna-515x504-03-2-11022026-055535.png',
+        'phenomenal matte white': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-warna-515x504-04-2-11022026-055538.png',
+      },
+      features: [
+        ['All New Honda Smart Key', 'https://imagewebsite.astra-honda.com/uploads/product/feature/smart-key-system-800x800px-06122024-031753.jpg'],
+        ['USB Type-C Charger', 'https://imagewebsite.astra-honda.com/uploads/product/feature/usb-type-c-charger-800x800px-06122024-031729.jpg'],
+        ['Anti-Lock Braking System (ABS)', 'https://imagewebsite.astra-honda.com/uploads/product/feature/anti-lock-braking-system-abs-800x800px-06122024-031852.jpg'],
+      ],
+    },
+    'adv-160-cbs': {
+      url: 'https://www.astra-honda.com/product/adv-160',
+      hero: 'https://imagewebsite.astra-honda.com/uploads/product-draft/banner/slide-4-home-banner-1366x573px-adv-gagah-08092025-030740.jpg',
+      colors: {
+        'tough matte green': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/6-rev-08092025-031405.png',
+        'suv brown': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/7-26-08092025-031359.png',
+      },
+    },
+    'vario-160-abs': {
+      url: 'https://www.astra-honda.com/product/vario-evo-160',
+      hero: 'https://imagewebsite.astra-honda.com/uploads/product-draft/banner/homepage-banner-1366x573px-1-24062026-031326.jpg',
+      features: [
+        ['Anti-lock Braking System (ABS)', 'https://imagewebsite.astra-honda.com/uploads/product/feature/geotag-abs-400x250px-24062026-030816.jpg'],
+        ['New USB Type-C Charger', 'https://imagewebsite.astra-honda.com/uploads/product/feature/geotag-powercharger-400x250px-24062026-031038.jpg'],
+        ['Honda Smart Key System', 'https://imagewebsite.astra-honda.com/uploads/product/feature/geotag-smart-key-400x250px-24062026-031125.jpg'],
+      ],
+      colors: {
+        'ultimate glossy purple': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-warna-abs-ultimate-glossy-purple-515x504px-24062026-030628.png',
+        'ultimate matte red': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-warna-abs-ultimate-matte-red-515x504px-24062026-030637.png',
+        'ultimate matte white': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-warna-abs-ultimate-matte-white-515x504px-24062026-030640.png',
+        'ultimate matte black': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-warna-abs-ultimate-matte-black-515x504px-24062026-030644.png',
+      },
+    },
+    'vario-125-iss': {
+      url: 'https://www.astra-honda.com/product/vario-125',
+      hero: 'https://imagewebsite.astra-honda.com/uploads/product-draft/banner/product-banner-1920x800-copy-1-3-05122025-011531.jpg',
+      features: [
+        ['Full digital Panelmeter', 'https://imagewebsite.astra-honda.com/uploads/product/feature/1-70-05122025-011034.jpg'],
+        ['USB Charger in Console Box', 'https://imagewebsite.astra-honda.com/uploads/product/feature/6-36-05122025-011048.jpg'],
+        ['Bagasi Luas 18L', 'https://imagewebsite.astra-honda.com/uploads/product/feature/7-28-05122025-011209.jpg'],
+      ],
+      colors: {
+        'advance blue': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-warna-4-1-05122025-010949.jpg',
+        'advance matte red': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-warna-5-1-05122025-010951.jpg',
+        'advance matte black': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-warna-6-1-05122025-010953.jpg',
+      },
+    },
+    'scoopy-fashion': {
+      url: 'https://www.astra-honda.com/product/scoopy',
+      hero: 'https://imagewebsite.astra-honda.com/uploads/product-draft/banner/homebanner-1366x573desktpbkjpg-26112026-034614.jpeg',
+      colors: {
+        'fashion white': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/variant515x504-04-26112026-034204.png',
+      },
+    },
+    'beat-cbs': {
+      url: 'https://www.astra-honda.com/product/beat',
+      hero: 'https://imagewebsite.astra-honda.com/uploads/product-draft/banner/product-banner-1920x800pxldz-1-26062026-031630.jpg',
+    },
+    'beat-street': {
+      url: 'https://www.astra-honda.com/product/beat-street',
+      hero: 'https://imagewebsite.astra-honda.com/uploads/product-draft/banner/product-banner-1920x800-1-1-26062026-040223.jpg',
+      colors: {
+        'street glossy grey': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-3-1-1-30062026-033754.png',
+        'street matte brown': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-2-3-26062026-063605.png',
+        'street matte black': 'https://imagewebsite.astra-honda.com/uploads/product-draft/colors/varian-1-3-26062026-063608.png',
+      },
+    },
+    'supra-gtr150': {
+      url: 'https://www.astra-honda.com/product/supra-gtr-150',
+      hero: 'https://imagewebsite.astra-honda.com/uploads/product-draft/banner/product-desktop-banner-33-16042021-015802-1-3-25102023-074825.jpg',
+      colors: {
+        'exclusive matte silver': 'https://imagewebsite.astra-honda.com/uploads/product/colors/exclusive-matte-silver-1-16042021-015547.jpg',
+        'exclusive matte red': 'https://imagewebsite.astra-honda.com/uploads/product/colors/exclusive-matte-red-1-16042021-015554.jpg',
+        'sporty gun black': 'https://imagewebsite.astra-honda.com/uploads/product/colors/sporty-gun-black-1-16042021-015551.jpg',
+      },
+    },
+    'revo-fit': {
+      url: 'https://www.astra-honda.com/article/motor-bebek-honda-revo-semakin-memikat-dengan-tampilan-baru',
+      colors: {
+        'raving red': 'https://ik.imagekit.io/zlt25mb52fx/ahmcdn/uploads/md/image/01-ahm-hondarevofit-raving-red-24012022-081057.jpg',
+        'galaxy blue': 'https://ik.imagekit.io/zlt25mb52fx/ahmcdn/uploads/md/image/01-ahm-hondarevofit-galaxy-blue-24012022-081029.jpg',
+      },
+    },
+    'cb150r-se': {
+      url: 'https://www.astra-honda.com/product/cb-150-r',
+      hero: 'https://imagewebsite.astra-honda.com/uploads/product-draft/banner/top-banner-product-3-07052021-090526-1-25102023-075345.jpg',
+      colors: {
+        'fury matte red': 'https://imagewebsite.astra-honda.com/uploads/product/colors/variant-5-7-07052021-090322.jpg',
+        'raptor matte black': 'https://imagewebsite.astra-honda.com/uploads/product/colors/variant-1-7-07052021-090326.jpg',
+        'armored matte grey': 'https://imagewebsite.astra-honda.com/uploads/product/colors/variant-3-7-07052021-090331.jpg',
+      },
+    },
+  };
+
+  /* Interactive product callouts. The card photography and copy come from AHM;
+     Revo and CUV e use verified catalog specs where AHM has no feature map. */
+  const AHM_HOTSPOTS = {
+    'pcx-160-abs': { base: 'https://imagewebsite.astra-honda.com/uploads/product/feature/thumbnail-feature-variant-web-sab-red-metallic-700x700px-06122024-031320.png', items: [
+      [6.615,43.039,'New LED Taillight Design','Desain lampu belakang yang mewah dan sistem pencahayaan LED lebih terang.','new-taillight-design-800x800px-06122024-031401.jpg'],
+      [12.313,53.207,'Subtank Rear Suspension','Suspensi belakang dilengkapi tabung untuk performa rebound yang lebih nyaman.','subtank-rear-suspension-800x800px-06122024-031423.jpg'],
+      [33.318,43.486,'30 Liter Extra Large Luggage Box','Bagasi 30 liter dilengkapi seat stopper untuk membawa barang.','30-liter-extra-large-luggage-box-800x800px-06122024-031450.jpg'],
+      [58.235,25.05,'New Handle Bar Cover','Handlebar dengan cover untuk tampilan mewah dan berkelas.','new-handlebar-cover-800x800px-06122024-031509.jpg'],
+      [63.821,19.911,'Multi-Function Switch','Sakelar untuk mengoperasikan TFT Panel Meter dengan praktis.','multi-function-switch-800x800px-06122024-031540.jpg'],
+      [63.71,24.939,'Pass Beam Switch','Tombol praktis untuk memberikan sinyal lampu jauh.','pass-beam-switch-800x800px-06122024-031604.jpg'],
+      [63.71,28.626,'5 inch TFT Panel Meter','Panel TFT full color 5 inci dengan informasi berkendara.','5-inch-tft-panel-meter-800x800px-06122024-031705.jpg'],
+      [57.341,40.022,'USB Type-C Charger','Pengisi daya USB Type-C dengan output maksimal 5V 3A.','usb-type-c-charger-800x800px-06122024-031729.jpg'],
+      [60.134,43.486,'Honda Smart Key System','Sistem keyless menggunakan remote untuk menyalakan motor dan mengunci setang.','smart-key-system-800x800px-06122024-031753.jpg'],
+      [88.849,48.849,'New LED Headlight Design','Lampu depan LED yang terang dengan desain tajam.','new-led-headlight-design-800x800px-06122024-031820.jpg'],
+      [85.721,69.073,'Anti-Lock Braking System (ABS)','Membantu menjaga kestabilan dan mencegah roda terkunci saat pengereman.','anti-lock-braking-system-abs-800x800px-06122024-031852.jpg'],
+      [43.71,73.542,'More Comfortable Foot Area','Area pijakan kaki dibuat lebih luas untuk kenyamanan berkendara.','more-comfortable-foot-area-800x800px-06122024-031913.jpg'],
+    ] },
+    'adv-160-cbs': { base: 'https://imagewebsite.astra-honda.com/uploads/product/feature/thumbnail-feature-adv-700x700px-glossy-brown-08092025-031536.png', items: [
+      [75.121,24.131,'New Pass Beam Switch','Tombol praktis untuk memberikan sinyal lampu jauh.','geotag-adv-800x8004px-pass-beam-switch-08092025-031602.png'], [66.158,23.867,'New 5” TFT Panel Meter','Panel TFT full color menampilkan informasi kendaraan.','feature-tft-panel-meter-11092025-031521.jpg'], [80.218,29.755,'Adjustable Windscreen','Windshield dua tingkat yang mudah disesuaikan.','geotag-adv-800x8004px-windscreen-08092025-031653.png'], [72.924,22.461,'New Multi-Function Switch','Sakelar multifungsi untuk mengoperasikan panel TFT.','geotag-adv-800x8004px-multi-function-switch-08092025-031714.png'], [75.121,42.496,'LED Headlight','Sistem pencahayaan LED pada lampu depan dan belakang.','geotag-adv-800x8004px-led-headlight-08092025-031735.png'], [58.425,44.869,'New USB Type-C Charger','Pengisi daya USB Type-C dengan output maksimal 5V 3A.','geotag-adv-800x8004px-usb-charger-type-c-08092025-031752.png'], [79.778,68.946,'Wavy Disc Brake','Rem cakram bergelombang mendukung pengereman.','geotag-adv-800x8004px-abs-08092025-031813.png'], [17.564,79.403,'Semi Dual Purpose Tire','Ban untuk melewati beragam kondisi jalan.','geotag-adv-800x8004px-semi-dual-purpose-tire-08092025-031834.png'], [33.469,41.003,'Extra Large Luggage Box','Bagasi berkapasitas besar 30 liter.','geotag-adv-800x8004px-jok-08092025-031850.png'], [9.743,38.366,'LED Taillight & Emergency Stop Signal','Lampu belakang LED dengan Emergency Stop Signal.','geotag-adv-800x8004px-led-backlight-08092025-031906.png'], [14.664,51.284,'Subtank Rear Suspension','Suspensi belakang dilengkapi tabung.','geotag-adv-800x8004px-subtank-rear-suspension-08092025-031927.png'],
+    ] },
+    'vario-160-abs': { base: 'https://imagewebsite.astra-honda.com/uploads/product/feature/thumbnail-feature-cbs-nitro-glossy-grey-lime-600x450px-24062026-030738.png', items: [
+      [79.075,73.139,'Anti-lock Braking System (ABS)','Membantu menjaga kendali saat pengereman.','geotag-abs-400x250px-24062026-030816.jpg'], [16.861,35.551,'All LED Lighting System','Lampu LED pada lampu depan, belakang, dan sein.','geotag-backlamp-400x250px-24062026-030845.jpg'], [60.885,22.203,'Full Digital Panel Meter','Panel digital menyajikan informasi kendaraan.','geotag-digital-panelmeter-400x250px-24062026-030908.jpg'], [53.153,44.334,'Pop-up Center Hook','Kait tengah dapat dilipat saat tidak digunakan.','geotag-functional-hook-opened-400x250px-24062026-030931.jpg'], [75.472,46.676,'All LED Lighting System','Lampu LED untuk pencahayaan depan.','geotag-headlamp-400x250px-24062026-030957.jpg'], [55.261,33.444,'New USB Type-C Charger','Pengisi daya USB Type-C dengan output maksimal 5V 3A.','geotag-powercharger-400x250px-24062026-031038.jpg'], [20.639,73.139,'Rear Disc Brake','Rem cakram belakang untuk pengereman stabil.','geotag-rear-disk-brake-400x250px-24062026-031104.jpg'], [53.504,38.362,'Honda Smart Key System','Sistem kunci pintar terintegrasi dengan alarm.','geotag-smart-key-400x250px-24062026-031125.jpg'], [39.269,44.1,'Bagasi Luas','Bagasi serbaguna untuk helm dan barang bawaan.','geotag-u-box-helm-400x250px-24062026-031144.jpg'],
+    ] },
+    'vario-125-iss': { base: 'https://imagewebsite.astra-honda.com/uploads/product/feature/pjhuntitled-1-2-05122025-011011.png', items: [
+      [58.575,30.459,'Full digital Panelmeter','Panel digital untuk konsumsi bahan bakar, jam, speedometer, tripmeter, dan indikator.','1-70-05122025-011034.jpg'], [57.941,42.778,'USB Charger in Console Box','USB Type-C dengan output maksimal 5V 3A di console box.','6-36-05122025-011048.jpg'], [56.854,46.401,'Honda Smart Key System','Sistem kunci pintar yang terintegrasi dengan alarm.','2-65-05122025-011109.jpg'], [75.604,48.938,'Sistem pencahayaan LED','Teknologi LED pada lampu depan dan sein.','5-44-05122025-011140.jpg'], [55.223,52.47,'Functional Hook','Membawa barang semakin mudah dengan adanya gantungan di depan.','3-46-05122025-011155.jpg'], [42.633,50.93,'Bagasi Luas 18L','Bagasi 18 liter untuk helm maupun barang lainnya.','7-28-05122025-011209.jpg'], [10.71,34.236,'Sistem Pencahayaan LED','Teknologi LED pada lampu belakang dan sein.','4-48-05122025-011223.jpg'],
+    ] },
+    'scoopy-fashion': { base: 'https://imagewebsite.astra-honda.com/uploads/product/feature/thumbnailfiturmotor700x700-26112026-034810.png', items: [
+      [79.031,33.182,'LED Crystal Block Headlight','Lampu LED crystal block memberi nuansa modern.','thumbnailfitur700x700-04-26112026-035227.png'], [66.114,38.454,'Console Box','Console box kapasitas 4 liter dengan bukaan praktis.','thumbnailfitur700x700-02-26112026-035341.png'], [66.29,42.321,'Functional Hook','Gantungan depan dapat dilipat agar lebih rapi.','thumbnailfitur700x700-03-26112026-035441.png'], [70.332,37.839,'Honda Smart Key System','Smart Key dilengkapi alarm anti-theft dan answer back.','thumbnailfitur700x700-05-26112026-035544.png'], [65.938,24.307,'Digital Panel Meter','Panel LCD menampilkan informasi kendaraan.','thumbnailfitur700x700-06-26112026-035635.png'], [68.223,37.048,'USB Type-C Charger in Console Box','Pengisi daya USB Type-C pada console box.','thumbnailfitur700x700-07-26112026-035729.jpg'], [9.699,44.781,'Taillight & Winker Design','Lampu belakang dan sein dengan desain retro.','thumbnailfitur700x700-01-26112026-035838.png'],
+    ] },
+    'beat-cbs': { base: 'https://imagewebsite.astra-honda.com/uploads/product/feature/thumbnail-features-sport-26062026-031310.png', items: [
+      [62.994,30.721,'Combined Digital Panel Meter','Panel meter dengan indikator ECO untuk informasi berkendara.','ahm-fitur1-digital-speedo-honda-beat-400x300-31052024-015115-03062024-045932.jpg'], [67.037,34.324,'Tuas Pengunci Rem','Membantu motor tidak meloncat saat dinyalakan dan saat berhenti di tanjakan.','ahm-fitur9-rem-tangan-honda-beat-400x300-31052024-015147-03062024-050007.jpg'], [66.597,42.145,'Smart Key','Smart Key memudahkan pengoperasian tanpa kunci mekanis.','ahm-fitur4-smart-key-honda-beat-400x300-31052024-015205-03062024-050042.jpg'], [66.421,46.978,'Power Charger','Power charger untuk mengisi daya perangkat.','ahm-fitur2-power-charger-honda-beat-400x300-31052024-015224-03062024-050123.jpg'], [64.4,46.363,'Functional Hook','Membawa barang semakin mudah dengan adanya gantungan di depan.','ahm-fitur5-gantungan-honda-beat-400x300-31052024-015242-03062024-050208.jpg'], [82.59,48.823,'Sistem Pencahayaan LED','Lampu depan dengan teknologi LED.','ahm-fitur3-head-lamp-honda-beat-400x300-24072025-021050.jpg'], [55.525,74.043,'Standar Samping Otomatis','Mesin tidak dapat dinyalakan saat standar samping turun.','ahm-fitur6-standard-otomatis-honda-beat-400x300-31052024-015324-03062024-050329.jpg'], [36.544,54.008,'Bagasi Pas 12L','Bagasi 12 liter untuk menyimpan lebih banyak barang.','ahm-fitur8-bagasi-honda-beat-400x300-31052024-015346-03062024-050412.jpg'], [67.388,30.194,'Anti Theft Alarm','Alarm memberikan perlindungan tambahan saat parkir.','geotag-800x800-26062026-031455.png'],
+    ] },
+    'beat-street': { base: 'https://imagewebsite.astra-honda.com/uploads/product/feature/thumbnail-features-street-26062026-035730.png', items: [
+      [62.379,33.621,'Tuas Pengunci Rem','Membantu menjaga motor diam saat berhenti di jalan miring.','produk-feature-700x700pxl-1-24072025-011923.jpg'], [63.082,29.14,'Digital Panel Meter','Panel digital menyajikan informasi kendaraan.','part-konten-brown-700x700-digital-panel-meter-31052024-013214-03062024-080150.jpg'], [67.74,30.897,'Anti Theft Alarm','Alarm memberi perlindungan tambahan.','anti-theft-alarm-system-03062024-030140-03062024-080233.jpg'], [64.752,36.785,'Naked Handlebar','Setang terbuka bergaya street.','part-konten-brown-700x700-naked-handle-bar-31052024-013222-03062024-080306.jpg'], [66.685,42.409,'Secure Key Shutter','Penutup lubang kunci menambah perlindungan.','part-konten-brown-700x700-secure-key-shetter-31052024-013329-03062024-080334.jpg'], [82.766,49.351,'Sistem Pencahayaan LED','Lampu LED pada bagian depan.','produk-feature-700x700pxl-2-24072025-012015.jpg'], [47.704,54.008,'Bagasi Pas 12L','Bagasi 12 liter untuk menyimpan barang.','produk-feature-700x700pxl-3-24072025-012021.jpg'], [57.37,74.482,'Standar Samping Otomatis','Mesin tidak menyala saat standar samping turun.','ahm-fitur6-standard-otomatis-honda-beat-400x300-31052024-015324-03062024-050329-26062026-074512.webp'],
+    ] },
+    'supra-gtr150': { base: 'https://imagewebsite.astra-honda.com/uploads/product/feature/all-new-supra-gtr150.png', items: [
+      [58.923,16.835,'Digital Panel Meter','Panel digital menampilkan informasi kendaraan.','digital-panel-meter-6-16042021-015612.jpg'], [64.31,49.327,'Big Front Suspension','Suspensi depan berukuran besar untuk kestabilan.','big-front-suspension-1-16042021-015618.jpg'], [87.71,67.508,'Front Wide Tubeless Tire & Disc Brake','Ban tubeless lebar dan rem cakram depan.','front-wide-tubeless-tire-disc-brake-1-16042021-015623.jpg'], [39.562,63.468,'New Generation DOHC 6 Speed Engine','Mesin DOHC dengan transmisi 6-percepatan.','new-generation-dohc-6-speed-engine-1-16042021-015627.jpg'], [18.014,35.69,'Layered Body Cover with Aggressive Striping','Cover bodi berlapis dengan grafis agresif.','layered-body-cover-with-aggressive-striping-1-16042021-015637.jpg'], [12.458,38.721,'Tail Light & Separated Rear Winker','Lampu belakang dan sein terpisah.','tail-light-seperated-rear-winker-1-16042021-015641.jpg'], [13.805,65.825,'Rear Wide Tubeless Tire & Disc Brake','Ban tubeless lebar dan cakram belakang.','rear-wide-tubeless-tire-disc-brake-1-16042021-015645.jpg'],
+    ] },
+    'revo-fit': { items: [[73,38,'Lampu Depan','Lampu depan untuk visibilitas berkendara.'],[47,48,'Mesin 109,17 cc PGM-FI','Mesin injeksi untuk mobilitas harian.'],[20,67,'Rem Cakram Depan','Rem cakram depan mendukung pengereman.'],[43,43,'Bagasi 7 Liter','Ruang untuk barang berukuran kecil.'],[14,61,'Tangki Bahan Bakar 4 Liter','Kapasitas tangki untuk perjalanan harian.']] },
+    'cb150r-se': { base: 'https://imagewebsite.astra-honda.com/uploads/product/feature/geotag-2-05052021-080830.png', items: [
+      [16.037,32.587,'LED Taillight','Lampu belakang LED.','3-9-07052021-090351.jpg'], [46.675,31.127,'Bigger Fuel Tank','Tangki bahan bakar berkapasitas besar.','9-9-07052021-090359.jpg'], [62.973,25.105,'Tapered Handle Bar','Setang tapered untuk posisi berkendara nyaman.','2-13-07052021-090405.jpg'], [70.013,26.383,'Full Digital Panelmeter','Panel digital menampilkan informasi berkendara.','6-7-07052021-090408.jpg'], [74.055,36.602,'LED Headlight','Lampu depan LED.','4-9-07052021-090412.jpg'], [71.447,47.916,'Inverted Front Suspension','Suspensi depan inverted untuk pengendalian stabil.','5-11-07052021-090416.jpg'], [65.841,48.098,'Front Shroud','Shroud depan bergaya sporty.','7-8-07052021-090420.jpg'], [82.008,66.164,'Wavy Disc Brake','Rem cakram bergelombang.','1-11-07052021-090424.jpg'], [50.978,63.244,'DOHC 6-Speed Engine','Mesin DOHC 150cc 6-percepatan.','8-9-07052021-090428.jpg'],
+    ] },
+    'cuv-e': { items: [[72,35,'Motor Listrik 6 kW','Motor listrik 6 kW menggunakan dua baterai MPP e:.'],[55,42,'Dua Baterai MPP e:','Baterai dapat dilepas dan ditukar melalui layanan Honda.'],[58,35,'Panel TFT','Panel TFT menyajikan informasi kendaraan.'],[51,50,'USB Type-C Charger','Port USB Type-C untuk mengisi daya perangkat.'],[34,47,'Jarak Tempuh hingga 80,7 km','Jarak tempuh klaim AHM hingga 80,7 km.'],[80,66,'Combi Brake System','CBS membantu pengereman seimbang.']] },
+  };
+
+  const AHM_FEATURE_IMAGE = (file) => file ? `https://imagewebsite.astra-honda.com/uploads/product/feature/${file}` : '';
+
   /* ========================================================================
-     3. DETAIL MOTOR (35 AHM COLOR IMAGES + 323 OFFICIAL AHM SPECS)
+     3. DETAIL MOTOR — aligned with “Detail Motor v2” Figma frame
      ======================================================================== */
   function renderDetail(root, motors, params) {
     const motor = motors.find((m) => m.id === params.get('unit')) || motors[0];
     const fullSpecs = (window.PM3_FULL_SPECS && window.PM3_FULL_SPECS[motor.id]) || [];
+    const media = AHM_DETAIL_MEDIA[motor.id] || {};
+    const colors = motor.colors && motor.colors.length ? motor.colors : [{ name: 'Standard', hex: '#111315', stock: motor.stock, image: motor.image }];
+    const variantTypes = [...new Set(colors.map((color) => color.variant_name || 'Standard'))];
+    let activeVariant = variantTypes[0];
     let colorIdx = 0;
     let specTab = 0;
+    let selectedHotspot = 0;
+
+    const visibleColors = () => colors.filter((color) => (color.variant_name || 'Standard') === activeVariant);
+    const currentColor = () => visibleColors()[Math.min(colorIdx, visibleColors().length - 1)] || colors[0];
+    const officialColorImage = (color) => media.colors?.[String(color.name || '').toLowerCase()] || '';
+    const orderUrl = (color) => pageHref('pemesanan', `unit=${motor.id}&color=${encodeURIComponent(color.name)}`);
+    const whatsappUrl = (color, message) => `https://wa.me/6281288997766?text=${encodeURIComponent(`${message} ${motor.name} warna ${color.name}`)}`;
 
     function draw() {
-      const col = (motor.colors && motor.colors[colorIdx]) || { name: 'Standard', hex: '#111315', stock: motor.stock, image: motor.image };
+      const list = visibleColors();
+      if (colorIdx >= list.length) colorIdx = 0;
+      const col = currentColor();
+      const colorImage = officialColorImage(col) || imgUrl(col.image || motor.image);
       const totalSpecCount = fullSpecs.reduce((sum, g) => sum + g.items.length, 0);
       const activeGroups = specTab === 'all' ? fullSpecs : (fullSpecs[specTab] ? [fullSpecs[specTab]] : []);
+      const highlightSpecs = [
+        ['cog', 'Mesin', motor.specs?.mesin],
+        ['disc-3', 'Pengereman', motor.specs?.rem],
+        ['box', 'Bagasi', motor.specs?.bagasi],
+        ['gauge', 'Transmisi / jarak tempuh', motor.specs?.transmisi || motor.specs?.tangki],
+      ].filter((item) => item[2] && item[2] !== '—');
+      const hotspotConfig = AHM_HOTSPOTS[motor.id] || { items: [] };
+      const hotspotItems = hotspotConfig.items.length ? hotspotConfig.items.map(([x, y, title, description, image]) => ({
+        x, y, title, description, image: AHM_FEATURE_IMAGE(image),
+      })) : highlightSpecs.map(([title, , value], index) => ({
+        x: [72, 56, 36, 18][index % 4], y: [35, 48, 45, 66][index % 4], title, description: value, image: '',
+      }));
+      selectedHotspot = Math.min(selectedHotspot, Math.max(0, hotspotItems.length - 1));
+      const hotspot = hotspotItems[selectedHotspot];
+      const hotspotBase = hotspotConfig.base || imgUrl(col.image || motor.image);
+      const renderHotspotPanel = (item) => `<img class="pm3-detail-hotspot-photo" src="${item.image || hotspotBase}" alt="${esc(item.title)} pada ${esc(motor.name)}" loading="lazy" /><div class="pm3-detail-hotspot-copy"><h3>${esc(item.title)}</h3><p>${esc(item.description)}</p></div>`;
 
       root.innerHTML = `
-        <section class="pm3-section" style="padding-top:32px;">
-          <div class="pm3-container">
-            <div class="pm3-mono" style="font-size:11px;color:var(--pm3-text-muted);margin-bottom:20px;">
-              <a href="${pageHref('home')}">BERANDA</a> / <a href="${pageHref('katalog')}">KATALOG</a> / ${esc(motor.name)}
-            </div>
-            <div class="pm3-split-layout">
-              <div class="pm3-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-                  <span class="pm3-mono" style="font-size:11px;color:var(--pm3-text-muted);">WARNA ${colorIdx + 1}/${motor.colors.length} · ${esc(col.name.toUpperCase())}</span>
-                  <span class="pm3-badge ${col.stock > 0 ? 'pm3-badge-success' : 'pm3-badge-warning'}">● ${col.stock > 0 ? `READY ${col.stock} UNIT` : 'INDEN / HUBUNGI SALES'}</span>
-                </div>
-                <div class="pm3-bike-img-wrap" style="position:relative;height:360px;margin-bottom:14px;background:#FFFFFF;border:1px solid var(--pm3-border-subtle);border-radius:10px;">
-                  ${motor.colors.length > 1 ? `<button type="button" id="pm3-col-prev" aria-label="Warna sebelumnya" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:1px solid var(--pm3-border-strong);background:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;">${ico('chevron-left')}</button>` : ''}
-                  <img src="${imgUrl(col.image || motor.image)}" alt="${esc(motor.name)} — ${esc(col.name)}" style="max-height:330px;object-fit:contain;" />
-                  ${motor.colors.length > 1 ? `<button type="button" id="pm3-col-next" aria-label="Warna berikutnya" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:1px solid var(--pm3-border-strong);background:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;">${ico('chevron-right')}</button>` : ''}
-                </div>
-                ${motor.colors.length > 1 ? `
-                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:24px;">
-                    ${motor.colors.map((c, idx) => `
-                      <button type="button" data-cidx="${idx}" style="padding:8px;border-radius:8px;border:${idx === colorIdx ? '2px solid var(--pm3-brand-red)' : '1px solid var(--pm3-border-subtle)'};background:${idx === colorIdx ? '#FFFBFB' : '#FFFFFF'};cursor:pointer;text-align:center;">
-                        <img src="${imgUrl(c.image || motor.image)}" alt="${esc(c.name)}" style="height:58px;width:100%;object-fit:contain;margin-bottom:4px;" />
-                        <div style="font-size:11px;font-weight:${idx === colorIdx ? '600' : '500'};color:${idx === colorIdx ? 'var(--pm3-brand-red)' : 'var(--pm3-text-secondary)'};line-height:1.2;">${esc(c.name)}</div>
-                      </button>
-                    `).join('')}
-                  </div>
-                ` : ''}
-
-                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-                  <div>
-                    <h2 class="pm3-display" style="font-size:26px;margin:0;">SPESIFIKASI TEKNIS LENGKAP</h2>
-                    <div style="font-size:12px;color:var(--pm3-text-muted);margin-top:2px;">Data resmi PT Astra Honda Motor${totalSpecCount ? ` · ${totalSpecCount} parameter` : ''}</div>
-                  </div>
-                  <span class="pm3-badge pm3-badge-neutral">${ico('file-check-2')} RESMI AHM</span>
-                </div>
-                ${fullSpecs.length ? `
-                  <div class="pm3-tabs" style="margin-bottom:16px;">
-                    ${fullSpecs.map((g, idx) => `<button type="button" class="pm3-tab ${specTab === idx ? 'is-active' : ''}" data-spec-tab="${idx}">${esc(g.category)} (${g.items.length})</button>`).join('')}
-                    <button type="button" class="pm3-tab ${specTab === 'all' ? 'is-active' : ''}" data-spec-tab="all">Semua (${totalSpecCount})</button>
-                  </div>
-                  <div style="display:grid;gap:16px;">
-                    ${activeGroups.map((g) => `
-                      <div class="pm3-table-wrap">
-                        ${specTab === 'all' ? `<div style="padding:10px 16px;background:var(--pm3-carbon);color:#FFFFFF;font-family:var(--pm3-font-display);font-size:16px;letter-spacing:0.04em;text-transform:uppercase;">${esc(g.category)}</div>` : ''}
-                        <table class="pm3-table"><tbody>
-                          ${g.items.map((it) => `<tr><th style="width:220px;text-transform:none;font-family:var(--pm3-font-body);font-size:13px;font-weight:600;color:var(--pm3-text-secondary);">${esc(it.label)}</th><td style="font-size:13px;">${esc(it.value)}</td></tr>`).join('')}
-                        </tbody></table>
-                      </div>
-                    `).join('')}
-                  </div>
-                ` : `
-                  <div class="pm3-table-wrap"><table class="pm3-table"><tbody>
-                    <tr><th style="width:180px;">Mesin</th><td class="pm3-mono">${esc(motor.specs.mesin || '—')}</td></tr>
-                    <tr><th>Sistem Pengereman</th><td class="pm3-mono">${esc(motor.specs.rem || '—')}</td></tr>
-                    <tr><th>Transmisi</th><td class="pm3-mono">${esc(motor.specs.transmisi || '—')}</td></tr>
-                  </tbody></table></div>
-                `}
-              </div>
-
-              <aside class="pm3-card pm3-card-strong pm3-sticky-panel">
-                <div class="pm3-mono" style="font-size:11px;color:var(--pm3-text-muted);">${esc(motor.code)} · MODEL YEAR ${motor.year}</div>
-                <h1 class="pm3-display" style="font-size:40px;margin:4px 0 8px;">${esc(motor.name)}</h1>
-                <div class="pm3-mono" style="font-size:28px;font-weight:600;color:var(--pm3-brand-red);margin-bottom:18px;">${fmtRp(motor.otr)}</div>
-                <div style="margin-bottom:20px;">
-                  <div class="pm3-label" style="margin-bottom:8px;">Pilih Warna: ${esc(col.name)}</div>
-                  <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                    ${motor.colors.map((c, idx) => `<button type="button" class="pm3-tab ${idx === colorIdx ? 'is-active' : ''}" data-cidx="${idx}" style="display:inline-flex;align-items:center;gap:8px;"><span style="width:12px;height:12px;border-radius:2px;background:${c.hex};border:1px solid #999;"></span>${esc(c.name)}</button>`).join('')}
-                  </div>
-                </div>
-                <div style="display:grid;gap:10px;">
-                  <a class="pm3-btn pm3-btn-primary pm3-btn-full" href="${pageHref('pemesanan', `unit=${motor.id}&color=${encodeURIComponent(col.name)}`)}">PESAN SEKARANG ${ico('arrow-right')}</a>
-                  <a class="pm3-btn pm3-btn-dark pm3-btn-full" href="${pageHref('simulasi-kredit', 'unit=' + motor.id)}">${ico('calculator')} Hitung Simulasi Kredit</a>
-                  <a class="pm3-btn pm3-btn-outline pm3-btn-full" href="${pageHref('trade-in', 'unit=' + motor.id)}">${ico('repeat')} Tukar Tambah Motor Lama</a>
-                </div>
-              </aside>
-            </div>
+        <div class="pm3-detail-page">
+          <div class="pm3-container pm3-detail-breadcrumb" aria-label="Breadcrumb">
+            <a href="${pageHref('home')}">Beranda</a><span aria-hidden="true">›</span><a href="${pageHref('katalog')}">Katalog</a><span aria-hidden="true">›</span><span aria-current="page">${esc(motor.name)}</span>
           </div>
-        </section>
+
+          <section class="pm3-detail-hero" ${media.hero ? `style="--pm3-detail-hero-image:url('${media.hero}')"` : ''}>
+            <div class="pm3-detail-hero-inner">
+              <span class="pm3-detail-kicker">PACIFIC MOTOR 3 <i></i> DEALER RESMI HONDA &amp; AHASS</span>
+              <p class="pm3-detail-hero-label">${esc(motor.category)} SERIES · MODEL ${motor.year}</p>
+              <h1>${esc(motor.name.replace(/^NEW\s+/i, ''))}</h1>
+              <p class="pm3-detail-hero-copy">${esc(motor.tagline || 'Temukan varian, spesifikasi, dan penawaran motor Honda pilihan Anda.')}</p>
+              <div class="pm3-detail-hero-actions">
+                <a class="pm3-btn pm3-btn-primary" href="#pm3-color-variants">Pilih Warna <span aria-hidden="true">↓</span></a>
+                <a class="pm3-btn pm3-btn-outline-light" href="${media.url || 'https://www.astra-honda.com/product'}" target="_blank" rel="noopener noreferrer">Lihat di Astra Honda <span aria-hidden="true">↗</span></a>
+              </div>
+              <div class="pm3-detail-hero-meta"><span>KODE UNIT <b>${esc(motor.code)}</b></span><span>HARGA OTR CIKARANG <b>${fmtRp(motor.otr)}</b></span></div>
+            </div>
+            <a class="pm3-detail-hero-source" href="${media.url || 'https://www.astra-honda.com/product'}" target="_blank" rel="noopener noreferrer">${media.hero ? 'Visual produk: Astra Honda Motor' : 'Referensi model: Astra Honda Motor'}</a>
+          </section>
+
+          <section class="pm3-detail-section pm3-detail-variants" id="pm3-color-variants">
+            <div class="pm3-container">
+              <div class="pm3-detail-section-head">
+                <div><span class="pm3-detail-eyebrow">VARIAN WARNA</span><h2>Pilih ${esc(motor.name.replace(/^NEW\s+/i, ''))} Anda</h2><p>Pilih tipe dan warna untuk melihat unit yang tersedia di showroom.</p></div>
+                <div class="pm3-detail-source-note">Referensi foto resmi: <a href="${media.url || 'https://www.astra-honda.com/product'}" target="_blank" rel="noopener noreferrer">Astra Honda Motor ↗</a></div>
+              </div>
+              <div class="pm3-detail-variant-tabs" role="tablist" aria-label="Tipe kendaraan">
+                ${variantTypes.map((type, idx) => `<button type="button" role="tab" aria-selected="${type === activeVariant}" class="${type === activeVariant ? 'is-active' : ''}" data-detail-variant="${idx}">${esc(type)}</button>`).join('')}
+              </div>
+              <div class="pm3-detail-variant-layout">
+                <div class="pm3-detail-stage">
+                  <div class="pm3-detail-stage-top"><span>${esc(activeVariant)} · WARNA ${colorIdx + 1} / ${list.length}</span><span class="pm3-detail-stock ${col.stock > 0 ? 'is-ready' : ''}"><i></i>${col.stock > 0 ? `READY ${col.stock} UNIT` : 'TANYAKAN KETERSEDIAAN'}</span></div>
+                  <div class="pm3-detail-product-image"><img id="pm3-detail-product-image" src="${colorImage}" alt="${esc(motor.name)} warna ${esc(col.name)}" /><button type="button" class="pm3-detail-image-nav is-prev" aria-label="Warna sebelumnya" data-detail-prev ${list.length < 2 ? 'disabled' : ''}>‹</button><button type="button" class="pm3-detail-image-nav is-next" aria-label="Warna berikutnya" data-detail-next ${list.length < 2 ? 'disabled' : ''}>›</button></div>
+                  <div class="pm3-detail-stage-caption"><span><small>WARNA TERPILIH</small><strong>${esc(col.name)}</strong></span><span class="pm3-detail-dots">${list.map((_, idx) => `<button type="button" aria-label="Lihat warna ${idx + 1}" aria-current="${idx === colorIdx ? 'true' : 'false'}" data-detail-color="${idx}"></button>`).join('')}</span></div>
+                  <div class="pm3-detail-color-grid">${list.map((color, idx) => `<button type="button" class="pm3-detail-color ${idx === colorIdx ? 'is-active' : ''}" aria-pressed="${idx === colorIdx}" data-detail-color="${idx}"><span class="pm3-detail-swatch" style="--swatch:${esc(color.hex || '#777777')}"></span><span><strong>${esc(color.name)}</strong><small>${color.stock > 0 ? `Tersedia ${color.stock} unit` : 'Hubungi sales untuk stok'}</small></span></button>`).join('')}</div>
+                  <p class="pm3-detail-photo-note">${officialColorImage(col) ? 'Foto warna: Astra Honda Motor.' : 'Foto warna: katalog showroom.'} Warna pada layar dapat berbeda dari unit asli.</p>
+                </div>
+                <aside class="pm3-detail-order-panel">
+                  <span class="pm3-detail-eyebrow">PILIHAN ANDA</span><p class="pm3-detail-unit-code">${esc(motor.code)} <span>· ${motor.year}</span></p>
+                  <h3>${esc(motor.name)}</h3><p class="pm3-detail-price">${fmtRp(motor.otr)}</p><p class="pm3-detail-price-note">Estimasi harga OTR wilayah Bekasi &amp; Cikarang</p>
+                  <div class="pm3-detail-selected-color"><span class="pm3-detail-swatch" style="--swatch:${esc(col.hex || '#777777')}"></span><span>WARNA PILIHAN<strong>${esc(col.name)}</strong></span></div>
+                  <a class="pm3-btn pm3-btn-primary pm3-btn-full" href="${orderUrl(col)}">Pesan Sekarang <span aria-hidden="true">→</span></a>
+                  <div class="pm3-detail-secondary-actions"><a class="pm3-btn pm3-btn-outline pm3-btn-full" href="${pageHref('simulasi-kredit', 'unit=' + motor.id)}">Hitung Kredit</a><a class="pm3-btn pm3-btn-outline pm3-btn-full" href="${whatsappUrl(col, 'Halo Pacific Motor 3, saya ingin menjadwalkan test ride untuk') }" target="_blank" rel="noopener noreferrer">Test Ride</a></div>
+                  <a class="pm3-detail-whatsapp" href="${whatsappUrl(col, 'Halo Pacific Motor 3, saya ingin menanyakan stok') }" target="_blank" rel="noopener noreferrer">${ico('message-circle')} Tanya stok via WhatsApp</a>
+                  <div class="pm3-detail-service-points"><span>${ico('badge-check')} Dealer resmi Honda</span><span>${ico('shield-check')} Garansi resmi AHM</span></div>
+                </aside>
+              </div>
+            </div>
+          </section>
+
+          <section class="pm3-detail-section pm3-detail-features" id="pm3-detail-features">
+            <div class="pm3-container">
+              <div class="pm3-detail-section-head"><div><span class="pm3-detail-eyebrow">FITUR UNGGULAN</span><h2>Kenali ${esc(motor.name.replace(/^NEW\s+/i, ''))}</h2><p>Ringkasan teknologi dan perlengkapan utama untuk membantu Anda membandingkan.</p></div>${media.url ? `<a class="pm3-detail-text-link" href="${media.url}" target="_blank" rel="noopener noreferrer">Informasi produk AHM <span aria-hidden="true">↗</span></a>` : ''}</div>
+              <div class="pm3-detail-hotspot-layout">
+                <div class="pm3-detail-hotspot-stage">
+                  <img class="pm3-detail-hotspot-base" src="${hotspotBase}" alt="Tampilan ${esc(motor.name)} dengan penanda fitur" loading="lazy" />
+                  ${hotspotItems.map((item, idx) => `<button type="button" class="pm3-detail-hotspot-dot ${idx === selectedHotspot ? 'is-active' : ''}" style="--hotspot-x:${item.x}%;--hotspot-y:${item.y}%" aria-label="Lihat fitur ${esc(item.title)}" aria-expanded="${idx === selectedHotspot}" data-detail-hotspot="${idx}"><span></span></button>`).join('')}
+                </div>
+                <article class="pm3-detail-hotspot-card" aria-live="polite" aria-atomic="true">${hotspot ? renderHotspotPanel(hotspot) : `<div class="pm3-detail-hotspot-copy"><h3>Fitur ${esc(motor.name)}</h3><p>${esc(motor.tagline || 'Informasi fitur kendaraan tersedia pada spesifikasi di bawah.')}</p></div>`}</article>
+              </div>
+              <div class="pm3-detail-highlight-grid">${highlightSpecs.map(([icon, title, value]) => `<article class="pm3-detail-highlight"><span class="pm3-detail-highlight-icon">${ico(icon)}</span><div><h3>${esc(title)}</h3><p>${esc(value)}</p></div></article>`).join('')}</div>
+            </div>
+          </section>
+
+          <section class="pm3-detail-section pm3-detail-specs" id="pm3-detail-specifications">
+            <div class="pm3-container">
+              <div class="pm3-detail-section-head"><div><span class="pm3-detail-eyebrow">SPESIFIKASI</span><h2>Spesifikasi teknis ${esc(motor.name)}</h2><p>${totalSpecCount ? `${totalSpecCount} parameter teknis` : 'Informasi dasar kendaraan'} · Referensi PT Astra Honda Motor</p></div><a class="pm3-detail-text-link" href="${media.url || 'https://www.astra-honda.com/product'}" target="_blank" rel="noopener noreferrer">Cek data terbaru di AHM <span aria-hidden="true">↗</span></a></div>
+              <div class="pm3-detail-spec-card">
+                ${fullSpecs.length ? `<div class="pm3-detail-spec-tabs" role="tablist" aria-label="Kategori spesifikasi">${fullSpecs.map((group, idx) => `<button type="button" role="tab" aria-selected="${specTab === idx}" class="${specTab === idx ? 'is-active' : ''}" data-spec-tab="${idx}">${esc(group.category)}</button>`).join('')}<button type="button" role="tab" aria-selected="${specTab === 'all'}" class="${specTab === 'all' ? 'is-active' : ''}" data-spec-tab="all">Semua</button></div><div class="pm3-detail-spec-groups">${activeGroups.map((group) => `<section class="pm3-detail-spec-group"><h3>${esc(group.category)}</h3><dl>${group.items.map((item) => `<div><dt>${esc(item.label)}</dt><dd>${esc(item.value)}</dd></div>`).join('')}</dl></section>`).join('')}</div>` : `<dl class="pm3-detail-spec-list">${Object.entries(motor.specs || {}).map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(value || '—')}</dd></div>`).join('')}</dl>`}
+                <p class="pm3-detail-disclaimer">Spesifikasi dan ketersediaan dapat berubah mengikuti informasi terbaru dari PT Astra Honda Motor dan dealer.</p>
+              </div>
+              <div class="pm3-detail-bottom-links"><a href="${pageHref('katalog')}">← Kembali ke katalog</a><a href="${pageHref('pemesanan', 'unit=' + motor.id)}">Lanjutkan ke pemesanan →</a></div>
+            </div>
+          </section>
+        </div>
       `;
 
-      root.querySelectorAll('[data-cidx]').forEach((b) => b.addEventListener('click', () => { colorIdx = Number(b.dataset.cidx); draw(); }));
-      root.querySelector('#pm3-col-prev')?.addEventListener('click', () => { colorIdx = (colorIdx - 1 + motor.colors.length) % motor.colors.length; draw(); });
-      root.querySelector('#pm3-col-next')?.addEventListener('click', () => { colorIdx = (colorIdx + 1) % motor.colors.length; draw(); });
+      root.querySelectorAll('[data-detail-variant]').forEach((button, idx) => button.addEventListener('click', () => { activeVariant = variantTypes[idx]; colorIdx = 0; draw(); }));
+      root.querySelectorAll('[data-detail-color]').forEach((button) => button.addEventListener('click', () => { colorIdx = Number(button.dataset.detailColor); draw(); }));
+      root.querySelector('[data-detail-prev]')?.addEventListener('click', () => { colorIdx = (colorIdx - 1 + list.length) % list.length; draw(); });
+      root.querySelector('[data-detail-next]')?.addEventListener('click', () => { colorIdx = (colorIdx + 1) % list.length; draw(); });
+      root.querySelectorAll('[data-detail-hotspot]').forEach((button) => button.addEventListener('click', () => {
+        selectedHotspot = Number(button.dataset.detailHotspot);
+        const selected = hotspotItems[selectedHotspot];
+        root.querySelectorAll('[data-detail-hotspot]').forEach((dot, idx) => {
+          dot.classList.toggle('is-active', idx === selectedHotspot);
+          dot.setAttribute('aria-expanded', String(idx === selectedHotspot));
+        });
+        const panel = root.querySelector('.pm3-detail-hotspot-card');
+        if (panel && selected) panel.innerHTML = renderHotspotPanel(selected);
+      }));
+      const productImage = root.querySelector('#pm3-detail-product-image');
+      productImage?.addEventListener('error', () => {
+        const fallback = imgUrl(col.image || motor.image);
+        if (productImage.src !== fallback) productImage.src = fallback;
+      }, { once: true });
       root.querySelectorAll('[data-spec-tab]').forEach((b) => b.addEventListener('click', () => { specTab = b.dataset.specTab === 'all' ? 'all' : Number(b.dataset.specTab); draw(); }));
       refreshIcons();
     }

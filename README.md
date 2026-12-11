@@ -150,15 +150,6 @@ Semua diawali `/admin`.
 
 </details>
 
-## 🔐 Keamanan
-
-- NIK disimpan dalam bentuk hash HMAC-SHA256 dan versi tersamar
-- Dokumen unggahan disimpan di folder privat `wp-content/uploads/pm3-private/`
-- Validasi nomor telepon Indonesia dan NIK 16 digit
-- Rate limiting per IP pada endpoint pemesanan, trade-in, dan cek status
-- Pencegah pesanan ganda dalam 60 detik
-- Transisi status pesanan dan trade-in dibatasi
-
 ## 🧪 Testing
 
 Jalankan dengan Node.js 18+ terhadap WordPress lokal yang sedang aktif:
@@ -169,21 +160,6 @@ node tests/pm3-api.test.mjs http://localhost:10005
 
 > Gunakan hanya di lingkungan lokal atau staging.
 
-## 📦 Checklist Produksi
-
-- [ ] Aktifkan HTTPS dan `FORCE_SSL_ADMIN`
-- [ ] Matikan `WP_DEBUG_DISPLAY`
-- [ ] Pasang security header (CSP, HSTS, `X-Frame-Options`)
-- [ ] Pastikan `pm3-private/` tidak bisa diakses langsung (Nginx: `location ~* /uploads/pm3-private/ { deny all; }`)
-- [ ] Hapus data contoh (pelanggan, pesanan, dan trade-in awal)
-- [ ] Sesuaikan nomor telepon, WhatsApp, email, dan tautan media sosial di footer
-- [ ] Verifikasi harga OTR, bunga leasing, dan masa berlaku promo
-- [ ] Jadwalkan backup database dan folder privat
-
 ---
 
 <div align="center">
-
-**Pacific Motor 3** · Cikarang Selatan, Bekasi
-
-</div>

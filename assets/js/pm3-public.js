@@ -503,9 +503,15 @@
       const hm = heroModels[activeHero].motor;
       const officialHero = AHM_DETAIL_MEDIA[hm.id]?.hero || '';
       const heroSource = officialHero || hm.heroImage || hm.image || 'hero-pcx160.webp';
+      const heroImageSource = /^https?:/.test(heroSource) ? heroSource : imgUrl(heroSource);
+      const previousHeroSource = slot.querySelector('.pm3-hero-bg--current')?.src || slot.querySelector('.pm3-hero-bg')?.src || '';
+      const previousHeroLayer = previousHeroSource && previousHeroSource !== heroImageSource
+        ? `<img class="pm3-hero-bg pm3-hero-bg--previous" src="${esc(previousHeroSource)}" alt="" aria-hidden="true" decoding="async" />`
+        : '';
       slot.innerHTML = `
         <section class="pm3-hero" role="region" aria-roledescription="carousel" aria-label="Banner motor unggulan">
-          <img class="pm3-hero-bg" src="${/^https?:/.test(heroSource) ? heroSource : imgUrl(heroSource)}" alt="${esc(hm.name)}" fetchpriority="high" decoding="async" />
+          ${previousHeroLayer}
+          <img class="pm3-hero-bg pm3-hero-bg--current" src="${heroImageSource}" alt="${esc(hm.name)}" fetchpriority="high" decoding="async" />
           <div class="pm3-hero-scrim" aria-hidden="true"></div>
           <div class="pm3-container">
             <div class="pm3-hero-content" id="pm3-home-hero-slide" aria-live="off">
@@ -530,7 +536,7 @@
           </div>
         </section>
       `;
-      const heroImage = slot.querySelector('.pm3-hero-bg');
+      const heroImage = slot.querySelector('.pm3-hero-bg--current');
       const revealHeroImage = () => heroImage.classList.add('is-loaded');
       heroImage.addEventListener('load', revealHeroImage, { once: true });
       if (heroImage.complete && heroImage.naturalWidth) revealHeroImage();

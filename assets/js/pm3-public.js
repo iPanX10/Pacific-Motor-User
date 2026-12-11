@@ -243,8 +243,6 @@
     let activeCat = 'Semua';
     let catalogSearch = '';
     let heroRotationTimer = null;
-    let heroPointerInside = false;
-    let heroFocusInside = false;
 
     const heroModels = [
       { tag: '01 · MATIC PREMIUM', motor: motors[0] },
@@ -252,15 +250,14 @@
       { tag: '03 · SPORTY MATIC', motor: motors[2] || motors[0] },
       { tag: '04 · SPORT NAKED', motor: motors.find((m) => m.category === 'Sport') || motors[0] },
     ];
-    const heroReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const clearHeroRotation = () => { window.clearTimeout(heroRotationTimer); heroRotationTimer = null; };
     const scheduleHeroRotation = () => {
       clearHeroRotation();
-      if (heroReducedMotion?.matches || heroPointerInside || heroFocusInside || document.hidden || heroModels.length < 2) return;
+      if (document.hidden || heroModels.length < 2) return;
       heroRotationTimer = window.setTimeout(() => {
         activeHero = (activeHero + 1) % heroModels.length;
         drawHero();
-      }, 6500);
+      }, 5000);
     };
 
     const cats = ['Semua', 'Matic', 'Sport', 'Cub', 'Electric'];
@@ -553,12 +550,6 @@
           slot.querySelector(`[data-hero-idx="${nextIndex}"]`)?.focus();
         });
       });
-      slot.onmouseenter = () => { heroPointerInside = true; clearHeroRotation(); };
-      slot.onmouseleave = () => { heroPointerInside = false; scheduleHeroRotation(); };
-      slot.onfocusin = () => { heroFocusInside = true; clearHeroRotation(); };
-      slot.onfocusout = (event) => {
-        if (!slot.contains(event.relatedTarget)) { heroFocusInside = false; scheduleHeroRotation(); }
-      };
       scheduleHeroRotation();
       refreshIcons();
     }

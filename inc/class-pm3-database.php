@@ -441,45 +441,5 @@ class PM3_Database {
             'active'               => 1,
         ));
 
-        // Seed 2 realistic initial customers & orders so dashboard starts populated with verifiable DB rows
-        $wpdb->insert($t['customers'], array(
-            'name' => 'Budi Santoso', 'phone' => '081288991234', 'nik_masked' => '3216********1234', 'area' => 'Cikarang Selatan', 'status' => 'Aktif',
-        ));
-        $c1 = (int) $wpdb->insert_id;
-        $wpdb->insert($t['customers'], array(
-            'name' => 'Siti Rahma', 'phone' => '081377219011', 'nik_masked' => '3216********9011', 'area' => 'Cibarusah', 'status' => 'Aktif',
-        ));
-        $c2 = (int) $wpdb->insert_id;
-
-        $now = current_time('mysql');
-        $wpdb->insert($t['bookings'], array(
-            'booking_code' => 'PM3-261201-0142', 'customer_id' => $c1, 'motor_id' => $motor_id_map['pcx-160-abs'],
-            'motor_name' => 'NEW PCX 160 ABS', 'color_name' => 'Phenomenal Blue', 'payment_method' => 'kredit',
-            'leasing_name' => 'MUF Motor', 'dp_amount' => 3800000, 'tenor' => 35, 'monthly_installment' => 1744000,
-            'delivery_method' => 'Antar ke rumah', 'ktp_verified' => 0, 'kk_verified' => 0, 'status' => 'Baru',
-            'status_history_json' => wp_json_encode(array(array('status' => 'Baru', 'at' => $now, 'by' => 'System Seed'))),
-        ));
-        $wpdb->insert($t['bookings'], array(
-            'booking_code' => 'PM3-261201-0141', 'customer_id' => $c2, 'motor_id' => $motor_id_map['beat-cbs'],
-            'motor_name' => 'NEW BEAT CBS', 'color_name' => 'Jazz Glossy Black', 'payment_method' => 'cash',
-            'leasing_name' => '', 'dp_amount' => 19675000, 'tenor' => 0, 'monthly_installment' => 0,
-            'delivery_method' => 'Antar ke rumah', 'ktp_verified' => 1, 'kk_verified' => 1, 'status' => 'Dikonfirmasi',
-            'status_history_json' => wp_json_encode(array(
-                array('status' => 'Baru', 'at' => $now, 'by' => 'System Seed'),
-                array('status' => 'Dikonfirmasi', 'at' => $now, 'by' => 'System Seed'),
-            )),
-        ));
-
-        $wpdb->insert($t['trade_ins'], array(
-            'tradein_code' => 'TI-261201-031', 'customer_id' => $c1, 'old_motor' => 'Honda Vario 125 (2021)',
-            'plate_number' => 'B 4521 FKA', 'kilometers' => 28400, 'condition_notes' => 'Body mulus, servis rutin AHASS.',
-            'target_motor_id' => $motor_id_map['pcx-160-abs'], 'target_motor_name' => 'NEW PCX 160 ABS',
-            'appraisal_amount' => 13500000, 'dp_needed' => 3800000, 'status' => 'Sudah Ditaksir',
-            'admin_notes' => 'Cek fisik selesai, surat lengkap.',
-            'status_history_json' => wp_json_encode(array(
-                array('status' => 'Baru', 'at' => $now, 'by' => 'System Seed'),
-                array('status' => 'Sudah Ditaksir', 'at' => $now, 'by' => 'System Seed'),
-            )),
-        ));
     }
 }

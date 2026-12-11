@@ -1123,23 +1123,40 @@ class PM3_REST_API {
         $delta = (int) $req->get_param('delta');
         $reason = sanitize_text_field($req->get_param('reason') ?: 'Penyesuaian stok showroom');
 
-        $v = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$t['variants']} WHERE id = %d", $vid), ARRAY_A);
+        if ($wpdb->query('START TRANSACTION') === false) {
+            return new WP_Error('pm3_stock_transaction_failed', 'Penyesuaian stok gagal dimulai. Silakan coba lagi.', array('status' => 500));
+        }
+
+        $v = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$t['variants']} WHERE id = %d FOR UPDATE", $vid), ARRAY_A);
         if (!$v) {
+            $wpdb->query('ROLLBACK');
             return new WP_Error('pm3_not_found', 'Varian warna tidak ditemukan.', array('status' => 404));
         }
 
-        $new_stock = max(0, (int) $v['stock'] + $delta);
-        $wpdb->update($t['variants'], array('stock' => $new_stock, 'updated_at' => current_time('mysql')), array('id' => $vid));
-        $wpdb->insert($t['stock_movements'], array(
+        $old_stock = (int) $v['stock'];
+        $new_stock = max(0, $old_stock + $delta);
+        $actual_delta = $new_stock - $old_stock;
+        $stock_updated = $wpdb->update($t['variants'], array('stock' => $new_stock, 'updated_at' => current_time('mysql')), array('id' => $vid));
+        $movement_saved = $wpdb->insert($t['stock_movements'], array(
             'variant_id'    => $vid,
             'motor_id'      => (int) $v['motor_id'],
-            'delta'         => $delta,
+            'delta'         => $actual_delta,
             'stock_after'   => $new_stock,
             'reason'        => $reason,
             'actor_user_id' => get_current_user_id(),
             'created_at'    => current_time('mysql'),
         ));
-        PM3_Database::log_activity('stock_adjusted', 'variant', (string) $vid, array('color' => $v['color_name'], 'delta' => $delta, 'after' => $new_stock, 'reason' => $reason));
+
+        if ($stock_updated === false || $movement_saved === false) {
+            $wpdb->query('ROLLBACK');
+            return new WP_Error('pm3_stock_save_failed', 'Penyesuaian stok gagal disimpan. Silakan coba lagi.', array('status' => 500));
+        }
+        if ($wpdb->query('COMMIT') === false) {
+            $wpdb->query('ROLLBACK');
+            return new WP_Error('pm3_stock_commit_failed', 'Penyesuaian stok gagal disimpan. Silakan coba lagi.', array('status' => 500));
+        }
+
+        PM3_Database::log_activity('stock_adjusted', 'variant', (string) $vid, array('color' => $v['color_name'], 'delta' => $actual_delta, 'after' => $new_stock, 'reason' => $reason));
 
         return rest_ensure_response(array('ok' => true, 'data' => array('variant_id' => $vid, 'stock' => $new_stock)));
     }

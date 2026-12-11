@@ -801,6 +801,21 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* Dedicated Admin Shell (Matches Page 2 FigCraft) */
+.pm3-admin-page-transition {
+  animation: pm3-admin-page-enter 280ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.pm3-admin-page-transition.is-leaving {
+  animation: pm3-admin-page-exit 150ms ease-in both;
+  pointer-events: none;
+}
+@keyframes pm3-admin-page-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pm3-admin-page-exit {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-8px); }
+}
 .pm3-admin-login-body {
   min-height: 100vh;
   margin: 0;

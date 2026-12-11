@@ -74,6 +74,7 @@
   }
 
   function bootAdmin(root) {
+    let pageTransitionPending = false;
     const state = {
       tab: 'board',
       mobileNavOpen: false,
@@ -178,7 +179,7 @@
           </div>
         </header>
         <section class="pm3-section" style="padding-top:24px;">
-          <div id="pm3-admin-body" class="pm3-container-admin"></div>
+          <div id="pm3-admin-body" class="pm3-container-admin pm3-admin-page-transition" aria-live="polite"></div>
         </section>
         <div id="pm3-admin-modal"></div>
       `;
@@ -188,9 +189,26 @@
         root.querySelector('#pm3-admin-nav')?.classList.toggle('is-open', state.mobileNavOpen);
       });
       root.querySelectorAll('[data-atab]').forEach((b) => b.addEventListener('click', () => {
-        state.tab = b.dataset.atab;
-        state.mobileNavOpen = false;
-        renderShell();
+        const nextTab = b.dataset.atab;
+        if (nextTab === state.tab || pageTransitionPending) return;
+
+        const pageBody = root.querySelector('#pm3-admin-body');
+        if (!pageBody) {
+          state.tab = nextTab;
+          state.mobileNavOpen = false;
+          renderShell();
+          return;
+        }
+
+        pageTransitionPending = true;
+        pageBody.classList.add('is-leaving');
+        const exitDuration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 10 : 150;
+        window.setTimeout(() => {
+          state.tab = nextTab;
+          state.mobileNavOpen = false;
+          pageTransitionPending = false;
+          renderShell();
+        }, exitDuration);
       }));
 
       renderBody();

@@ -1320,9 +1320,32 @@
   function renderKonfirmasi(root, params) {
     let saved = null;
     try { saved = JSON.parse(sessionStorage.getItem('pm3_last_booking') || 'null'); } catch (_) {}
-    const code = params.get('order') || saved?.booking_code || 'PM3-TERCATAT';
-    const customer = saved?.customer || 'Pelanggan Pacific Motor 3';
-    const motorName = saved?.motor_name || 'Unit Honda Pilihan Anda';
+    const savedCode = typeof saved?.booking_code === 'string' ? saved.booking_code : '';
+    const requestedCode = params.get('order') || '';
+    const confirmed = /^PM3-[A-Z0-9-]+$/i.test(savedCode) && (!requestedCode || requestedCode === savedCode);
+
+    if (!confirmed) {
+      root.innerHTML = `
+        <section class="pm3-section">
+          <div class="pm3-container" style="max-width:700px;">
+            <div class="pm3-card pm3-card-strong" style="text-align:center;padding:40px 32px;display:grid;gap:16px;">
+              <div><span class="pm3-badge pm3-badge-warning">DATA PEMESANAN BELUM TERSEDIA</span></div>
+              <h1 class="pm3-display" style="font-size:36px;">Belum ada konfirmasi pesanan</h1>
+              <p style="margin:0;color:var(--pm3-text-secondary);">Halaman ini hanya menampilkan pesanan setelah formulir berhasil dikirim. Untuk memeriksa pesanan yang sudah ada, gunakan kode referensi di halaman cek status.</p>
+              <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px;">
+                <a class="pm3-btn pm3-btn-primary" href="${pageHref('katalog')}">Lihat Katalog Motor</a>
+                <a class="pm3-btn pm3-btn-outline" href="${pageHref('cek-status')}">Cek Status Pesanan</a>
+              </div>
+            </div>
+          </div>
+        </section>`;
+      refreshIcons();
+      return;
+    }
+
+    const code = savedCode;
+    const customer = saved.customer || 'Pelanggan Pacific Motor 3';
+    const motorName = saved.motor_name || 'Unit Honda Pilihan Anda';
     const colorName = saved?.color_name || '';
 
     root.innerHTML = `

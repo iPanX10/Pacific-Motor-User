@@ -1581,11 +1581,16 @@ body.admin-bar .pm3-header { top: 32px; }
 }
 
 /* Print Stylesheet for SPK & Laporan */
+.pm3-report-chart-wrap { position: relative; width: 100%; max-width: 100%; height: 240px; overflow: hidden; }
+.pm3-report-chart-wrap canvas { display: block; max-width: 100% !important; }
 @media print {
   @page { size: A4 portrait; margin: 14mm; }
   .pm3-admin-topbar, .pm3-header, .pm3-footer, .pm3-btn, .pm3-toast, .pm3-compare-bar, #wpadminbar { display: none !important; }
   body { background: #FFFFFF !important; color: #000000 !important; }
   .pm3-card, .pm3-table-wrap { box-shadow: none !important; border: 1px solid #CCCCCC !important; }
+  .pm3-report-chart-card { box-sizing: border-box !important; width: 100% !important; max-width: 100% !important; overflow: hidden !important; break-inside: avoid; page-break-inside: avoid; }
+  .pm3-report-chart-wrap { box-sizing: border-box !important; width: 100% !important; max-width: 100% !important; height: 180px !important; overflow: hidden !important; }
+  .pm3-report-chart-wrap canvas { box-sizing: border-box !important; width: 100% !important; max-width: 100% !important; height: 180px !important; }
 }
 
 @media print {

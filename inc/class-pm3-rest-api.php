@@ -219,13 +219,18 @@ class PM3_REST_API {
         $by_motor = array();
         foreach ($variants as $v) {
             $mid = (int) $v['motor_id'];
+            $color_name = (string) $v['color_name'];
+            $variant_name = sanitize_text_field($v['variant_name'] ?? '');
+            if (!$variant_name || strcasecmp($variant_name, $color_name) === 0) {
+                $variant_name = 'Standard';
+            }
             if (!isset($by_motor[$mid])) {
                 $by_motor[$mid] = array();
             }
             $by_motor[$mid][] = array(
                 'id'           => (int) $v['id'],
-                'variant_name' => $v['variant_name'],
-                'name'         => $v['color_name'],
+                'variant_name' => $variant_name,
+                'name'         => $color_name,
                 'hex'          => $v['color_hex'],
                 'price'        => (int) $v['price'],
                 'stock'        => (int) $v['stock'],
@@ -264,7 +269,7 @@ class PM3_REST_API {
         return $out;
     }
 
-    private static function upsert_customer($name, $phone, $area = 'Cikarang Selatan', $nik = '') {
+    private static function upsert_customer($name, $phone, $area = 'Cikarang Selatan', $nik = '', $allow_update = false) {
         global $wpdb;
         $t = PM3_Database::tables();
         $norm_phone = PM3_Security::normalize_phone($phone);
@@ -273,6 +278,9 @@ class PM3_REST_API {
         $nik_masked = $nik ? PM3_Security::mask_nik($nik) : '';
 
         if ($existing) {
+            if (!$allow_update) {
+                return (int) $existing['id'];
+            }
             $update = array(
                 'name'       => sanitize_text_field($name),
                 'area'       => sanitize_text_field($area ?: $existing['area']),
@@ -626,7 +634,7 @@ class PM3_REST_API {
 
         if (strpos($code, 'TI-') === 0) {
             $row = $wpdb->get_row($wpdb->prepare(
-                "SELECT ti.tradein_code, ti.old_motor, ti.plate_number, ti.target_motor_name, ti.appraisal_amount, ti.dp_needed, ti.status, ti.status_history_json, ti.created_at, c.phone
+                "SELECT ti.tradein_code, ti.old_motor, ti.target_motor_name, ti.appraisal_amount, ti.dp_needed, ti.status, ti.status_history_json, ti.created_at, c.phone
                  FROM {$t['trade_ins']} ti INNER JOIN {$t['customers']} c ON c.id = ti.customer_id
                  WHERE ti.tradein_code = %s",
                 $code
@@ -742,7 +750,7 @@ class PM3_REST_API {
         $tenor = $method === 'cash' ? 0 : 35;
         $monthly = $method === 'cash' ? 0 : self::calc_installment($otr, $dp, $tenor, $leasing);
 
-        $cid = self::upsert_customer($name, $phone, $area);
+        $cid = self::upsert_customer($name, $phone, $area, '', true);
         $code = 'PM3-' . gmdate('ymd') . '-' . strtoupper(wp_generate_password(4, false, false));
         $now = current_time('mysql');
         $user = wp_get_current_user();
@@ -1095,7 +1103,7 @@ class PM3_REST_API {
         foreach ($variant_data as $variant) {
             $variant_saved = $wpdb->insert($t['variants'], array(
                 'motor_id'     => $mid,
-                'variant_name' => $variant['name'],
+                'variant_name' => 'Standard',
                 'color_name'   => $variant['name'],
                 'color_hex'    => $variant['hex'],
                 'price'        => $otr,
@@ -1127,7 +1135,33 @@ class PM3_REST_API {
 
         $update = array('updated_at' => current_time('mysql'));
         if ($req->get_param('name') !== null) {
-            $update['name'] = sanitize_text_field($req->get_param('name'));
+            $name = sanitize_text_field($req->get_param('name'));
+            if ($name === '') {
+                return new WP_Error('pm3_invalid_motor_name', 'Nama motor wajib diisi.', array('status' => 400));
+            }
+            $update['name'] = $name;
+        }
+        if ($req->get_param('code') !== null) {
+            $code = sanitize_text_field($req->get_param('code'));
+            if ($code === '') {
+                return new WP_Error('pm3_invalid_motor_code', 'Kode tipe motor wajib diisi.', array('status' => 400));
+            }
+            $duplicate_code = $wpdb->get_var($wpdb->prepare(
+                "SELECT id FROM {$t['motors']} WHERE code = %s AND id <> %d AND archived = 0 LIMIT 1",
+                $code,
+                $id
+            ));
+            if ($duplicate_code) {
+                return new WP_Error('pm3_duplicate_motor_code', 'Kode tipe motor sudah digunakan.', array('status' => 409));
+            }
+            $update['code'] = $code;
+        }
+        if ($req->get_param('category') !== null) {
+            $category = sanitize_text_field($req->get_param('category'));
+            if ($category === '') {
+                return new WP_Error('pm3_invalid_motor_category', 'Kategori motor wajib diisi.', array('status' => 400));
+            }
+            $update['category'] = $category;
         }
         if ($req->get_param('otr') !== null) {
             $otr = (int) $req->get_param('otr');
@@ -1307,17 +1341,23 @@ class PM3_REST_API {
         $lines = array('Kode,Tanggal,Pelanggan,WhatsApp,Wilayah,Motor,Warna,Metode,Leasing,DP,Tenor,Cicilan,Status');
         foreach ($rows as $r) {
             $esc = array_map(function ($v) {
-                $s = str_replace('"', '""', (string) $v);
+                $s = (string) $v;
+                if (preg_match('/^[\x00-\x20]*[=+\-@]/u', $s)) {
+                    $s = "'" . $s;
+                }
+                $s = str_replace('"', '""', $s);
                 return '"' . $s . '"';
             }, array_values($r));
             $lines[] = implode(',', $esc);
         }
 
-        $csv = implode("\r\n", $lines);
-        $response = new WP_REST_Response($csv, 200);
-        $response->header('Content-Type', 'text/csv; charset=utf-8');
-        $response->header('Content-Disposition', 'attachment; filename="pm3-bookings-' . gmdate('Ymd') . '.csv"');
-        return $response;
+        return rest_ensure_response(array(
+            'ok'   => true,
+            'data' => array(
+                'csv'      => implode("\r\n", $lines),
+                'filename' => 'pm3-bookings-' . gmdate('Ymd') . '.csv',
+            ),
+        ));
     }
 
     public static function get_admin_activity_logs() {
@@ -1364,7 +1404,7 @@ class PM3_REST_API {
                     $skipped_orders++;
                     continue;
                 }
-                $cid = self::upsert_customer($name, $phone, sanitize_text_field($o['area'] ?? 'Cikarang Selatan'));
+                $cid = self::upsert_customer($name, $phone, sanitize_text_field($o['area'] ?? 'Cikarang Selatan'), '', true);
                 $motor = $wpdb->get_row($wpdb->prepare("SELECT id, name FROM {$t['motors']} WHERE slug = %s", sanitize_title($o['motorId'] ?? '')), ARRAY_A);
                 $wpdb->insert($t['bookings'], array(
                     'booking_code'        => $code,
@@ -1396,7 +1436,7 @@ class PM3_REST_API {
                     $skipped_ti++;
                     continue;
                 }
-                $cid = self::upsert_customer(sanitize_text_field($ti['customer'] ?? 'Pelanggan'), $phone, sanitize_text_field($ti['area'] ?? 'Cikarang Selatan'));
+                $cid = self::upsert_customer(sanitize_text_field($ti['customer'] ?? 'Pelanggan'), $phone, sanitize_text_field($ti['area'] ?? 'Cikarang Selatan'), '', true);
                 $wpdb->insert($t['trade_ins'], array(
                     'tradein_code'        => $code,
                     'customer_id'         => $cid,

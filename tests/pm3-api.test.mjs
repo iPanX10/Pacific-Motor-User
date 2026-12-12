@@ -51,11 +51,11 @@ await test('4. Unauthenticated GET /admin/bookings is rejected (401/403)', async
   assert.ok(res.status === 401 || res.status === 403, `Expected 401/403, got ${res.status}`);
 });
 
-await test('5. Unauthenticated /admin-panel/ redirects to wp-login.php (302)', async () => {
-  const res = await fetch(`${BASE}/admin-panel/`, { redirect: 'manual' });
-  assert.equal(res.status, 302, `Expected 302 redirect, got ${res.status}`);
-  const loc = res.headers.get('location') || '';
-  assert.ok(loc.includes('wp-login.php'), `Expected wp-login.php redirect, got ${loc}`);
+await test('5. Unauthenticated /admin-panel/ displays the inline login form (200)', async () => {
+  const res = await fetch(`${BASE}/admin-panel/`);
+  assert.equal(res.status, 200, `Expected 200 login page, got ${res.status}`);
+  const html = await res.text();
+  assert.match(html, /Masuk ke Dashboard/, 'Expected the inline admin login form');
 });
 
 await test('6. POST /bookings rejects invalid NIK (<16 digits) with 400', async () => {
@@ -81,6 +81,9 @@ await test('7. POST /bookings rejects invalid phone format with 400', async () =
   assert.equal(res.status, 400);
 });
 
+const runMutationTests = process.env.PM3_RUN_MUTATION_TESTS === '1';
+
+if (runMutationTests) {
 await test('8. POST /bookings creates persisted booking (201) & blocks 60s duplicate (409)', async () => {
   const randSuffix = String(Date.now()).slice(-6);
   const phone = `081299${randSuffix}`;
@@ -140,6 +143,9 @@ await test('9. POST /trade-ins rejects negative km (400) and accepts valid submi
   assert.ok(bOk.data.tradein_code.startsWith('TI-'));
   assert.equal(bOk.data.dp_needed, 3200000, 'DP needed should be 10% of Vario 160 OTR (rounded to 100k)');
 });
+} else {
+  console.log('  SKIP  8-9 write booking/trade-in rows (set PM3_RUN_MUTATION_TESTS=1 only on a disposable database)');
+}
 
 console.log(`\nSUMMARY: ${passed} passed, ${failed} failed\n`);
 if (failed > 0) process.exit(1);

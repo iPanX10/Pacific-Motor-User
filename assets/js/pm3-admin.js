@@ -91,6 +91,7 @@
       selectedTradeInId: null,
       selectedCustomer: null,
       selectedCmsMotorId: null,
+      selectedStockMotorId: null,
       orderSearch: '',
       custSearch: '',
       reportFrom: '',
@@ -492,7 +493,8 @@
                   </div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <button type="button" class="pm3-btn pm3-btn-sm ${m.visible ? 'pm3-btn-success' : 'pm3-btn-outline'}" data-vis="${m.db_id}" data-cur="${m.visible ? 1 : 0}">${m.visible ? '● Tampil di Website' : 'Disembunyikan'}</button>
-                    <button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-archive="${m.db_id}" data-name="${esc(m.name)}">Arsipkan</button>
+                    <button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-edit-stock-motor="${m.db_id}">${ico('pencil')} Edit</button>
+                    <button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-archive="${m.db_id}" data-name="${esc(m.name)}">${ico('trash-2')} Hapus</button>
                   </div>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
@@ -521,11 +523,18 @@
           showToast('Visibilitas katalog diperbarui.');
           await refreshData();
         }));
+        el.querySelectorAll('[data-edit-stock-motor]').forEach((b) => b.addEventListener('click', () => {
+          state.selectedStockMotorId = Number(b.dataset.editStockMotor);
+          state.modal = 'edit-stock-motor';
+          renderModal();
+        }));
         el.querySelectorAll('[data-archive]').forEach((b) => b.addEventListener('click', async () => {
-          if (!confirm(`Arsipkan ${b.dataset.name}? Riwayat pesanan lama tetap aman.`)) return;
-          await api(`admin/motors/${b.dataset.archive}`, { method: 'DELETE' });
-          showToast(`${b.dataset.name} diarsipkan.`);
-          await refreshData();
+          if (!confirm(`Hapus ${b.dataset.name} dari stok dan katalog? Data diarsipkan agar riwayat pesanan lama tetap aman.`)) return;
+          try {
+            await api(`admin/motors/${b.dataset.archive}`, { method: 'DELETE' });
+            showToast(`${b.dataset.name} dihapus dari stok dan diarsipkan.`);
+            await refreshData();
+          } catch (err) { showToast(err.message, true); }
         }));
       }
 
@@ -677,13 +686,13 @@
           <div class="pm3-section-head" style="margin-bottom:16px;">
             <div><h1 class="pm3-display" style="font-size:36px;">LAPORAN REAL-TIME &amp; AUDIT LOG</h1><div style="font-size:13px;color:var(--pm3-text-secondary);">Dihitung langsung dari database transaksi WordPress (bukan angka statis)</div></div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
-              <a class="pm3-btn pm3-btn-primary pm3-btn-sm" href="${esc(CFG.restUrl)}admin/reports/export?_wpnonce=${encodeURIComponent(CFG.nonce)}">${ico('download')} Export CSV</a>
-              <button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" onclick="window.print()">${ico('printer')} Cetak PDF</button>
+              <button type="button" class="pm3-btn pm3-btn-primary pm3-btn-sm" data-export-reports>${ico('download')} Export CSV</button>
+              <button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-print-report>${ico('printer')} Cetak PDF</button>
             </div>
           </div>
-          <div class="pm3-card" style="margin-bottom:20px;">
+          <div class="pm3-card pm3-report-chart-card" style="margin-bottom:20px;">
             <h2 class="pm3-display" style="font-size:24px;margin-bottom:12px;">TREN PESANAN BULANAN (DATABASE AKTUAL)</h2>
-            <div style="height:240px;"><canvas id="pm3-sales-chart"></canvas></div>
+            <div class="pm3-report-chart-wrap"><canvas id="pm3-sales-chart"></canvas></div>
           </div>
           <div class="pm3-form-grid-2" style="margin-bottom:20px;">
             <div class="pm3-card">
@@ -722,10 +731,66 @@
                   { label: 'Kredit', data: rep.monthly.map((m) => Number(m.credit)), backgroundColor: '#CC0000' },
                 ],
               },
-              options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                layout: { padding: { top: 8, right: 8, bottom: 4 } },
+                scales: { y: { beginAtZero: true, grace: '5%', ticks: { stepSize: 1 } } },
+              },
             });
           }
         }
+
+        el.querySelector('[data-export-reports]')?.addEventListener('click', async (event) => {
+          const button = event.currentTarget;
+          const originalMarkup = button.innerHTML;
+          button.disabled = true;
+          button.textContent = 'Menyiapkan CSV…';
+          try {
+            const response = await fetch(`${CFG.restUrl}admin/reports/export`, {
+              credentials: 'same-origin',
+              headers: { 'X-WP-Nonce': CFG.nonce, Accept: 'application/json' },
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.message || `Ekspor gagal (${response.status}).`);
+            const csv = result?.data?.csv;
+            if (typeof csv !== 'string' || !csv.startsWith('Kode,Tanggal,')) {
+              throw new Error('Format data ekspor tidak valid. Silakan coba lagi.');
+            }
+
+            const blobUrl = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+            const download = document.createElement('a');
+            download.href = blobUrl;
+            download.download = result.data.filename || 'pm3-bookings.csv';
+            document.body.appendChild(download);
+            download.click();
+            download.remove();
+            window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+            showToast('Laporan CSV berhasil diunduh.');
+          } catch (err) {
+            showToast(err.message, true);
+          } finally {
+            button.disabled = false;
+            button.innerHTML = originalMarkup;
+            refreshIcons();
+          }
+        });
+
+        el.querySelector('[data-print-report]')?.addEventListener('click', () => {
+          const chartWrap = el.querySelector('.pm3-report-chart-wrap');
+          const previousHeight = chartWrap?.style.height || '';
+          if (chartWrap) chartWrap.style.height = '180px';
+          if (state.chart) state.chart.resize();
+          window.requestAnimationFrame(() => {
+            if (state.chart) state.chart.resize();
+            window.print();
+            window.setTimeout(() => {
+              if (chartWrap) chartWrap.style.height = previousHeight;
+              if (state.chart) state.chart.resize();
+            }, 300);
+          });
+        });
       }
 
       el.querySelectorAll('[data-open-modal]').forEach((b) => b.addEventListener('click', () => { state.modal = b.dataset.openModal; renderModal(); }));
@@ -740,6 +805,7 @@
       const sel = state.bookings.find((o) => o.id === state.selectedBookingId);
       let html = '';
       let nextUnitColorIndex = 1;
+      const stockMotor = state.motors.find((m) => Number(m.db_id) === Number(state.selectedStockMotorId));
       const renderUnitColorRow = (index) => `
         <div class="pm3-card" data-mu-color-row="${index}" style="display:grid;gap:12px;padding:16px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
@@ -772,6 +838,24 @@
                   <div id="mu-color-rows" style="display:grid;gap:12px;">${renderUnitColorRow(0)}</div>
                 </section>
                 <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-close-modal="1">Batal</button><button type="submit" class="pm3-btn pm3-btn-primary pm3-btn-sm">Simpan ke Database</button></div>
+              </form>
+            </div>
+          </div>`;
+      } else if (state.modal === 'edit-stock-motor' && stockMotor) {
+        html = `
+          <div class="pm3-modal-backdrop" data-close-modal="1" role="dialog" aria-modal="true" aria-label="Edit Motor">
+            <div class="pm3-modal" style="max-width:620px;" onclick="event.stopPropagation()">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><h2 class="pm3-display" style="font-size:26px;">EDIT MOTOR</h2><button type="button" class="pm3-page-btn" data-close-modal="1" aria-label="Tutup">✕</button></div>
+              <form id="mdl-edit-stock-motor" style="display:grid;gap:14px;">
+                <div class="pm3-field"><label class="pm3-label" for="esm-name">Nama Tipe Motor *</label><input id="esm-name" class="pm3-input" required maxlength="160" value="${esc(stockMotor.name)}" /></div>
+                <div class="pm3-form-grid-2">
+                  <div class="pm3-field"><label class="pm3-label" for="esm-code">Kode Tipe *</label><input id="esm-code" class="pm3-input" required maxlength="64" value="${esc(stockMotor.code)}" /></div>
+                  <div class="pm3-field"><label class="pm3-label" for="esm-category">Kategori</label><select id="esm-category" class="pm3-select">${[...new Set(['Matic', 'Sport', 'Cub', 'Electric', stockMotor.category].filter(Boolean))].map((category) => `<option value="${esc(category)}" ${stockMotor.category === category ? 'selected' : ''}>${esc(category)}</option>`).join('')}</select></div>
+                  <div class="pm3-field"><label class="pm3-label" for="esm-otr">Harga OTR (Rp) *</label><input id="esm-otr" class="pm3-input" type="number" min="1" step="1000" required value="${Number(stockMotor.otr) || 0}" /></div>
+                </div>
+                <div class="pm3-field"><label class="pm3-label" for="esm-tagline">Deskripsi Singkat</label><textarea id="esm-tagline" class="pm3-input" rows="3" maxlength="2000">${esc(stockMotor.tagline || '')}</textarea></div>
+                <p style="margin:0;color:var(--pm3-text-muted);font-size:12px;">Perubahan ini tidak mengubah daftar warna atau jumlah stok.</p>
+                <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-close-modal="1">Batal</button><button type="submit" class="pm3-btn pm3-btn-primary pm3-btn-sm">Simpan Perubahan</button></div>
               </form>
             </div>
           </div>`;
@@ -833,6 +917,29 @@
 
       slot.innerHTML = html;
       slot.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', () => { state.modal = null; renderModal(); }));
+      slot.querySelector('#mdl-edit-stock-motor')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const submit = form.querySelector('[type="submit"]');
+        submit.disabled = true;
+        submit.textContent = 'Menyimpan…';
+        try {
+          await api(`admin/motors/${stockMotor.db_id}`, { method: 'PATCH', body: {
+            name: form.querySelector('#esm-name').value.trim(),
+            code: form.querySelector('#esm-code').value.trim(),
+            category: form.querySelector('#esm-category').value,
+            otr: Number(form.querySelector('#esm-otr').value),
+            tagline: form.querySelector('#esm-tagline').value.trim(),
+          } });
+          state.modal = null;
+          showToast('Data motor berhasil diperbarui.');
+          await refreshData();
+        } catch (err) {
+          showToast(err.message, true);
+          submit.disabled = false;
+          submit.textContent = 'Simpan Perubahan';
+        }
+      });
       slot.querySelector('[data-print-spk]')?.addEventListener('click', () => {
         const cleanup = () => document.body.classList.remove('pm3-printing-spk');
         document.body.classList.add('pm3-printing-spk');

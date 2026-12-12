@@ -101,6 +101,14 @@ function pm3_enqueue_assets() {
 
     if ($can_load_admin_dashboard) {
         wp_enqueue_script(
+            'pm3-feature-catalog',
+            $theme_uri . '/assets/js/pm3-feature-catalog.js',
+            array(),
+            filemtime(get_template_directory() . '/assets/js/pm3-feature-catalog.js') ?: PM3_VERSION,
+            true
+        );
+
+        wp_enqueue_script(
             'pm3-chartjs',
             'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js',
             array(),
@@ -111,7 +119,7 @@ function pm3_enqueue_assets() {
         wp_enqueue_script(
             'pm3-admin',
             $theme_uri . '/assets/js/pm3-admin.js',
-            array('pm3-lucide', 'pm3-chartjs'),
+            array('pm3-lucide', 'pm3-chartjs', 'pm3-feature-catalog'),
             filemtime(get_template_directory() . '/assets/js/pm3-admin.js') ?: PM3_VERSION,
             true
         );
@@ -123,7 +131,14 @@ function pm3_enqueue_assets() {
         );
         wp_localize_script('pm3-admin', 'PM3_CONFIG', $base_cfg);
     } elseif (!$is_admin_page) {
-        $deps = array('pm3-lucide');
+        wp_enqueue_script(
+            'pm3-feature-catalog',
+            $theme_uri . '/assets/js/pm3-feature-catalog.js',
+            array(),
+            filemtime(get_template_directory() . '/assets/js/pm3-feature-catalog.js') ?: PM3_VERSION,
+            true
+        );
+        $deps = array('pm3-lucide', 'pm3-feature-catalog');
         if ($is_detail_page) {
             wp_enqueue_script(
                 'pm3-specs',

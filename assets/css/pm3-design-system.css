@@ -1480,6 +1480,11 @@ body.admin-bar .pm3-header-overlay { top: 32px; }
 .pm3-stock-edit-swatch input[type="color"] { width: 56px; min-width: 56px; height: 42px; padding: 3px; }
 .pm3-stock-edit-current-stock { display: inline-flex; align-items: center; min-height: 42px; color: var(--pm3-text-secondary); font-size: 13px; }
 .pm3-stock-edit-color-preview { width: 100%; height: 110px; object-fit: contain; padding: 8px; border: 1px solid var(--pm3-border-subtle); border-radius: 8px; background: var(--pm3-surface-canvas); }
+.pm3-stock-edit-hotspot-base-preview { display: block; width: 100%; max-height: 320px; object-fit: contain; padding: 8px; border: 1px solid var(--pm3-border-subtle); border-radius: 8px; background: var(--pm3-surface-canvas); }
+.pm3-stock-edit-hotspot-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.pm3-stock-edit-hotspot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
+.pm3-stock-edit-hotspot-description { grid-column: 1 / -1; }
+.pm3-stock-edit-hotspot-preview { width: 100%; height: 150px; object-fit: contain; padding: 8px; border: 1px solid var(--pm3-border-subtle); border-radius: 8px; background: var(--pm3-surface-canvas); }
 
 @media (max-width: 1100px) {
   .pm3-services-grid, .pm3-sim-shell, .pm3-ahass-split { grid-template-columns: 1fr; }
@@ -1493,7 +1498,8 @@ body.admin-bar .pm3-header-overlay { top: 32px; }
   .pm3-stagger-grid { grid-template-columns: 1fr; }
   .pm3-poster-admin-edit { grid-template-columns: 1fr; }
   .pm3-poster-admin-preview { max-height: 220px; }
-  .pm3-stock-edit-main-grid, .pm3-stock-edit-color-grid { grid-template-columns: 1fr; }
+  .pm3-stock-edit-main-grid, .pm3-stock-edit-color-grid, .pm3-stock-edit-hotspot-grid { grid-template-columns: 1fr; }
+  .pm3-stock-edit-hotspot-description { grid-column: auto; }
   .pm3-stock-edit-modal { max-height: 88vh; padding: 18px; }
 }
 

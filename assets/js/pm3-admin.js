@@ -807,6 +807,16 @@
       let nextUnitColorIndex = 1;
       const stockMotor = state.motors.find((m) => Number(m.db_id) === Number(state.selectedStockMotorId));
       let nextEditColorIndex = stockMotor?.colors?.length || 0;
+      let nextEditHotspotIndex = 0;
+      const defaultFeatureSet = stockMotor ? (window.PM3_FEATURE_CATALOG?.[stockMotor.id] || { items: [] }) : { items: [] };
+      const editHotspots = stockMotor ? (stockMotor.feature_hotspots || {
+        base: defaultFeatureSet.base || stockMotor.image,
+        items: (defaultFeatureSet.items || []).map((item) => Array.isArray(item) ? {
+          x: item[0], y: item[1], title: item[2], description: item[3],
+          image: item[4] ? `https://imagewebsite.astra-honda.com/uploads/product/feature/${item[4]}` : '',
+        } : item),
+      }) : { base: '', items: [] };
+      nextEditHotspotIndex = editHotspots.items.length;
       const renderUnitColorRow = (index) => `
         <div class="pm3-card" data-mu-color-row="${index}" style="display:grid;gap:12px;padding:16px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
@@ -832,6 +842,18 @@
             ${isNew ? `<div class="pm3-field"><label class="pm3-label" for="esm-color-stock-${index}">Stok awal *</label><input id="esm-color-stock-${index}" class="pm3-input" data-edit-color-stock type="number" min="0" step="1" required value="0" /></div>` : `<div class="pm3-field"><span class="pm3-label">Stok saat ini</span><span class="pm3-stock-edit-current-stock">${Number(variant.stock) || 0} unit</span></div>`}
             <div class="pm3-field"><label class="pm3-label" for="esm-color-image-${index}">Foto warna (opsional)</label><input id="esm-color-image-${index}" class="pm3-input" data-edit-color-image type="file" accept="image/jpeg,image/png,image/webp" data-preview="esm-color-preview-${index}" /><small style="color:var(--pm3-text-muted);">JPG, PNG, atau WebP. Maksimal 8 MB.</small></div>
             <img id="esm-color-preview-${index}" class="pm3-stock-edit-color-preview" src="${esc(variant.image || stockMotor.image)}" alt="Pratinjau ${esc(variant.name || 'warna baru')}" />
+          </div>
+        </div>`;
+      const renderEditHotspotRow = (item, index) => `
+        <div class="pm3-card pm3-stock-edit-hotspot" data-edit-hotspot-row style="display:grid;gap:12px;padding:14px;">
+          <div class="pm3-stock-edit-hotspot-heading"><strong>Fitur ${index + 1}</strong><button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-remove-edit-hotspot>Hapus fitur</button></div>
+          <div class="pm3-stock-edit-hotspot-grid">
+            <div class="pm3-field"><label class="pm3-label" for="esh-x-${index}">Posisi horizontal (%)</label><input id="esh-x-${index}" data-edit-hotspot-x class="pm3-input" type="number" min="0" max="100" step="0.1" required value="${Number(item.x) || 0}" /></div>
+            <div class="pm3-field"><label class="pm3-label" for="esh-y-${index}">Posisi vertikal (%)</label><input id="esh-y-${index}" data-edit-hotspot-y class="pm3-input" type="number" min="0" max="100" step="0.1" required value="${Number(item.y) || 0}" /></div>
+            <div class="pm3-field"><label class="pm3-label" for="esh-title-${index}">Judul fitur *</label><input id="esh-title-${index}" data-edit-hotspot-title class="pm3-input" required maxlength="160" value="${esc(item.title || '')}" /></div>
+            <div class="pm3-field"><label class="pm3-label" for="esh-image-${index}">Foto penjelasan (opsional)</label><input id="esh-image-${index}" data-edit-hotspot-image data-current-image="${esc(item.image || '')}" data-preview="esh-preview-${index}" class="pm3-input" type="file" accept="image/jpeg,image/png,image/webp" /><small style="color:var(--pm3-text-muted);">Kosongkan untuk mempertahankan foto saat ini. Maksimal 8 MB.</small></div>
+            <div class="pm3-field pm3-stock-edit-hotspot-description"><label class="pm3-label" for="esh-description-${index}">Penjelasan *</label><textarea id="esh-description-${index}" data-edit-hotspot-description class="pm3-input" rows="3" maxlength="1000" required>${esc(item.description || '')}</textarea></div>
+            <img id="esh-preview-${index}" class="pm3-stock-edit-hotspot-preview" src="${esc(item.image || stockMotor.image)}" alt="Pratinjau fitur ${index + 1}" />
           </div>
         </div>`;
 
@@ -874,6 +896,11 @@
                 <section class="pm3-stock-edit-colors-section">
                   <div class="pm3-stock-edit-colors-heading"><div><h3 class="pm3-display" style="font-size:20px;margin:0;">WARNA &amp; FOTO VARIAN</h3><small>Stok warna lama dipertahankan; tambah warna baru di sini.</small></div><button type="button" id="esm-add-color" class="pm3-btn pm3-btn-outline pm3-btn-sm">+ Tambah warna</button></div>
                   <div id="esm-color-rows" style="display:grid;gap:12px;">${(stockMotor.colors || []).map((variant, index) => renderEditStockColorRow(variant, index)).join('') || '<p style="margin:0;color:var(--pm3-text-muted);">Belum ada warna. Tambahkan minimal satu warna untuk ditampilkan di website.</p>'}</div>
+                </section>
+                <section class="pm3-stock-edit-colors-section">
+                  <div class="pm3-stock-edit-colors-heading"><div><h3 class="pm3-display" style="font-size:20px;margin:0;">FITUR UNGGULAN</h3><small>Atur titik, judul, penjelasan, dan foto pop-up yang tampil di halaman detail.</small></div><button type="button" id="esm-add-hotspot" class="pm3-btn pm3-btn-outline pm3-btn-sm">+ Tambah fitur</button></div>
+                  <div class="pm3-field"><label class="pm3-label" for="esm-hotspot-base">Gambar dasar titik fitur</label><input id="esm-hotspot-base" class="pm3-input" type="file" accept="image/jpeg,image/png,image/webp" /><small style="color:var(--pm3-text-muted);">Kosongkan untuk mempertahankan gambar yang dipakai saat ini. Maksimal 8 MB.</small><img id="esm-hotspot-base-preview" class="pm3-stock-edit-hotspot-base-preview" src="${esc(editHotspots.base || stockMotor.image)}" alt="Pratinjau gambar dasar fitur" /></div>
+                  <div id="esm-hotspot-rows" style="display:grid;gap:12px;">${editHotspots.items.map((item, index) => renderEditHotspotRow(item, index)).join('') || '<p style="margin:0;color:var(--pm3-text-muted);">Belum ada fitur. Tambahkan titik fitur untuk menjelaskannya di halaman detail.</p>'}</div>
                 </section>
                 <p style="margin:0;color:var(--pm3-text-muted);font-size:12px;">Warna lama tidak dihapus agar referensi pesanan dan stok tetap aman.</p>
                 <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-close-modal="1">Batal</button><button type="submit" class="pm3-btn pm3-btn-primary pm3-btn-sm">Simpan Perubahan</button></div>
@@ -945,6 +972,11 @@
         const preview = slot.querySelector('#esm-main-preview');
         preview.src = URL.createObjectURL(file);
       });
+      const hotspotBaseInput = slot.querySelector('#esm-hotspot-base');
+      hotspotBaseInput?.addEventListener('change', () => {
+        const file = hotspotBaseInput.files?.[0];
+        if (file) slot.querySelector('#esm-hotspot-base-preview').src = URL.createObjectURL(file);
+      });
       slot.querySelector('#esm-add-color')?.addEventListener('click', () => {
         const rows = slot.querySelector('#esm-color-rows');
         const existingRows = rows.querySelectorAll('[data-edit-color-row]');
@@ -966,6 +998,21 @@
       slot.querySelector('#esm-color-rows')?.addEventListener('click', (event) => {
         event.target.closest('[data-remove-edit-color]')?.closest('[data-edit-color-row]')?.remove();
       });
+      slot.querySelector('#esm-add-hotspot')?.addEventListener('click', () => {
+        const rows = slot.querySelector('#esm-hotspot-rows');
+        if (rows.querySelectorAll('[data-edit-hotspot-row]').length >= 20) { showToast('Maksimal 20 fitur unggulan per motor.', true); return; }
+        const index = nextEditHotspotIndex++;
+        rows.insertAdjacentHTML('beforeend', renderEditHotspotRow({ x: 50, y: 50, title: '', description: '', image: '' }, index));
+      });
+      slot.querySelector('#esm-hotspot-rows')?.addEventListener('change', (event) => {
+        const input = event.target;
+        if (!input.matches('[data-edit-hotspot-image]') || !input.files?.[0]) return;
+        const preview = slot.querySelector(`#${input.dataset.preview}`);
+        if (preview) preview.src = URL.createObjectURL(input.files[0]);
+      });
+      slot.querySelector('#esm-hotspot-rows')?.addEventListener('click', (event) => {
+        event.target.closest('[data-remove-edit-hotspot]')?.closest('[data-edit-hotspot-row]')?.remove();
+      });
       slot.querySelector('#mdl-edit-stock-motor')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const form = e.currentTarget;
@@ -981,6 +1028,8 @@
           body.append('tagline', form.querySelector('#esm-tagline').value.trim());
           const mainImage = form.querySelector('#esm-image').files?.[0];
           if (mainImage) body.append('main_image', mainImage);
+          const hotspotBaseImage = form.querySelector('#esm-hotspot-base').files?.[0];
+          if (hotspotBaseImage) body.append('hotspot_base_image', hotspotBaseImage);
           const colorRows = [...form.querySelectorAll('[data-edit-color-row]')];
           const colors = colorRows.map((row, index) => {
             const uploadKey = `edit_variant_image_${index}`;
@@ -997,6 +1046,24 @@
           });
           if (!colors.length) throw new Error('Tambahkan minimal satu warna motor.');
           body.append('variants', JSON.stringify(colors));
+          const hotspotRows = [...form.querySelectorAll('[data-edit-hotspot-row]')];
+          const hotspots = hotspotRows.map((row, index) => {
+            const uploadKey = `edit_hotspot_image_${index}`;
+            const image = row.querySelector('[data-edit-hotspot-image]').files?.[0];
+            if (image) body.append(uploadKey, image);
+            return {
+              x: Number(row.querySelector('[data-edit-hotspot-x]').value),
+              y: Number(row.querySelector('[data-edit-hotspot-y]').value),
+              title: row.querySelector('[data-edit-hotspot-title]').value.trim(),
+              description: row.querySelector('[data-edit-hotspot-description]').value.trim(),
+              image: row.querySelector('[data-edit-hotspot-image]').dataset.currentImage || '',
+              upload_key: image ? uploadKey : '',
+            };
+          });
+          body.append('feature_hotspots', JSON.stringify({
+            base: editHotspots.base || stockMotor.image,
+            items: hotspots,
+          }));
           await api(`admin/motors/${stockMotor.db_id}`, { method: 'POST', body });
           state.modal = null;
           showToast('Data motor berhasil diperbarui.');

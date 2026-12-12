@@ -805,6 +805,7 @@
       const sel = state.bookings.find((o) => o.id === state.selectedBookingId);
       let html = '';
       let nextUnitColorIndex = 1;
+      let nextUnitHotspotIndex = 0;
       const stockMotor = state.motors.find((m) => Number(m.db_id) === Number(state.selectedStockMotorId));
       let nextEditColorIndex = stockMotor?.colors?.length || 0;
       let nextEditHotspotIndex = 0;
@@ -853,7 +854,7 @@
             <div class="pm3-field"><label class="pm3-label" for="esh-title-${index}">Judul fitur *</label><input id="esh-title-${index}" data-edit-hotspot-title class="pm3-input" required maxlength="160" value="${esc(item.title || '')}" /></div>
             <div class="pm3-field"><label class="pm3-label" for="esh-image-${index}">Foto penjelasan (opsional)</label><input id="esh-image-${index}" data-edit-hotspot-image data-current-image="${esc(item.image || '')}" data-preview="esh-preview-${index}" class="pm3-input" type="file" accept="image/jpeg,image/png,image/webp" /><small style="color:var(--pm3-text-muted);">Kosongkan untuk mempertahankan foto saat ini. Maksimal 8 MB.</small></div>
             <div class="pm3-field pm3-stock-edit-hotspot-description"><label class="pm3-label" for="esh-description-${index}">Penjelasan *</label><textarea id="esh-description-${index}" data-edit-hotspot-description class="pm3-input" rows="3" maxlength="1000" required>${esc(item.description || '')}</textarea></div>
-            <img id="esh-preview-${index}" class="pm3-stock-edit-hotspot-preview" src="${esc(item.image || stockMotor.image)}" alt="Pratinjau fitur ${index + 1}" />
+            <img id="esh-preview-${index}" class="pm3-stock-edit-hotspot-preview" src="${esc(item.image || stockMotor?.image || '')}" alt="Pratinjau fitur ${index + 1}" />
           </div>
         </div>`;
 
@@ -873,6 +874,11 @@
                 <section style="display:grid;gap:12px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;"><div><h3 class="pm3-display" style="font-size:20px;margin:0;">WARNA &amp; STOK</h3><small style="color:var(--pm3-text-muted);">Foto per warna opsional; jika kosong akan memakai foto utama.</small></div><button type="button" id="mu-add-color" class="pm3-btn pm3-btn-outline pm3-btn-sm">+ Tambah warna</button></div>
                   <div id="mu-color-rows" style="display:grid;gap:12px;">${renderUnitColorRow(0)}</div>
+                </section>
+                <section class="pm3-stock-edit-colors-section">
+                  <div class="pm3-stock-edit-colors-heading"><div><h3 class="pm3-display" style="font-size:20px;margin:0;">FITUR UNGGULAN</h3><small>Tambahkan titik fitur untuk halaman detail motor. Gambar utama menjadi gambar dasar jika tidak diunggah terpisah.</small></div><button type="button" id="mu-add-hotspot" class="pm3-btn pm3-btn-outline pm3-btn-sm">+ Tambah fitur</button></div>
+                  <div class="pm3-field"><label class="pm3-label" for="mu-hotspot-base">Gambar dasar fitur (opsional)</label><input id="mu-hotspot-base" class="pm3-input" type="file" accept="image/jpeg,image/png,image/webp" /><small style="color:var(--pm3-text-muted);">Kosongkan untuk memakai foto utama motor. Maksimal 8 MB.</small><img id="mu-hotspot-base-preview" class="pm3-stock-edit-hotspot-base-preview" alt="Pratinjau gambar dasar fitur" hidden /></div>
+                  <div id="mu-hotspot-rows" style="display:grid;gap:12px;"><p data-mu-hotspot-empty style="margin:0;color:var(--pm3-text-muted);">Belum ada fitur. Tambahkan bila ingin menampilkan hotspot di detail publik.</p></div>
                 </section>
                 <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-close-modal="1">Batal</button><button type="submit" class="pm3-btn pm3-btn-primary pm3-btn-sm">Simpan ke Database</button></div>
               </form>
@@ -1091,16 +1097,36 @@
         const remove = e.target.closest('[data-remove-mu-color]');
         if (remove) remove.closest('[data-mu-color-row]')?.remove();
       });
+      slot.querySelector('#mu-add-hotspot')?.addEventListener('click', () => {
+        const rows = slot.querySelector('#mu-hotspot-rows');
+        if (rows.querySelectorAll('[data-edit-hotspot-row]').length >= 20) { showToast('Maksimal 20 fitur unggulan per unit.', true); return; }
+        rows.querySelector('[data-mu-hotspot-empty]')?.remove();
+        const index = nextUnitHotspotIndex++;
+        rows.insertAdjacentHTML('beforeend', renderEditHotspotRow({ x: 50, y: 50, title: '', description: '', image: '' }, index));
+      });
+      slot.querySelector('#mu-hotspot-rows')?.addEventListener('click', (e) => {
+        const remove = e.target.closest('[data-remove-edit-hotspot]');
+        if (!remove) return;
+        remove.closest('[data-edit-hotspot-row]')?.remove();
+        const rows = slot.querySelector('#mu-hotspot-rows');
+        if (!rows.querySelector('[data-edit-hotspot-row]')) rows.innerHTML = '<p data-mu-hotspot-empty style="margin:0;color:var(--pm3-text-muted);">Belum ada fitur. Tambahkan bila ingin menampilkan hotspot di detail publik.</p>';
+      });
       slot.querySelector('#mdl-add-unit')?.addEventListener('input', (e) => {
         if (e.target.matches('[data-mu-color-hex]')) e.target.closest('.pm3-field')?.querySelector('[data-mu-hex-label]')?.replaceChildren(document.createTextNode(e.target.value.toUpperCase()));
       });
       slot.querySelector('#mdl-add-unit')?.addEventListener('change', (e) => {
         const input = e.target;
-        if (!input.matches('#mu-image, [data-mu-color-image]') || !input.files?.[0]) return;
-        const preview = slot.querySelector(`#${input.id === 'mu-image' ? 'mu-image-preview' : input.dataset.preview}`);
+        if (!input.matches('#mu-image, #mu-hotspot-base, [data-mu-color-image], [data-edit-hotspot-image]') || !input.files?.[0]) return;
+        const previewId = input.id === 'mu-image' ? 'mu-image-preview' : input.id === 'mu-hotspot-base' ? 'mu-hotspot-base-preview' : input.dataset.preview;
+        const preview = slot.querySelector(`#${previewId}`);
         if (preview) {
           preview.src = URL.createObjectURL(input.files[0]);
           preview.hidden = false;
+        }
+        if (input.id === 'mu-image' && !slot.querySelector('#mu-hotspot-base').files?.[0]) {
+          const basePreview = slot.querySelector('#mu-hotspot-base-preview');
+          basePreview.src = preview.src;
+          basePreview.hidden = false;
         }
       });
       slot.querySelector('#mdl-add-unit')?.addEventListener('submit', async (e) => {
@@ -1126,6 +1152,26 @@
           };
         });
         body.append('variants', JSON.stringify(variants));
+        const hotspotBaseImage = form.querySelector('#mu-hotspot-base').files?.[0];
+        if (hotspotBaseImage) body.append('hotspot_base_image', hotspotBaseImage);
+        const hotspotRows = [...form.querySelectorAll('#mu-hotspot-rows [data-edit-hotspot-row]')];
+        const hotspots = hotspotRows.map((row, index) => {
+          const uploadKey = `edit_hotspot_image_${index}`;
+          const image = row.querySelector('[data-edit-hotspot-image]').files?.[0];
+          if (image) body.append(uploadKey, image);
+          return {
+            x: Number(row.querySelector('[data-edit-hotspot-x]').value),
+            y: Number(row.querySelector('[data-edit-hotspot-y]').value),
+            title: row.querySelector('[data-edit-hotspot-title]').value.trim(),
+            description: row.querySelector('[data-edit-hotspot-description]').value.trim(),
+            image: '',
+            upload_key: image ? uploadKey : '',
+          };
+        });
+        body.append('feature_hotspots', JSON.stringify({
+          base: '',
+          items: hotspots,
+        }));
         submit.disabled = true;
         submit.textContent = 'Mengunggah…';
         try {

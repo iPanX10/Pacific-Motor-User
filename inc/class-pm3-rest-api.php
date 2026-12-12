@@ -1024,6 +1024,41 @@ class PM3_REST_API {
             return new WP_Error('pm3_invalid_variants', 'Tambahkan 1 sampai 12 varian warna.', array('status' => 400));
         }
 
+        $feature_hotspots = $req->get_param('feature_hotspots');
+        if (is_string($feature_hotspots)) {
+            $feature_hotspots = json_decode($feature_hotspots, true);
+        }
+        if ($feature_hotspots === null) {
+            $feature_hotspots = array('items' => array());
+        }
+        if (!is_array($feature_hotspots) || !isset($feature_hotspots['items']) || !is_array($feature_hotspots['items']) || count($feature_hotspots['items']) > 20) {
+            return new WP_Error('pm3_invalid_feature_hotspots', 'Data fitur unggulan tidak valid (maksimal 20 fitur).', array('status' => 400));
+        }
+        $normalized_features = array();
+        foreach (array_values($feature_hotspots['items']) as $item) {
+            if (!is_array($item)) {
+                return new WP_Error('pm3_invalid_feature_item', 'Format salah satu fitur unggulan tidak valid.', array('status' => 400));
+            }
+            $x = filter_var($item['x'] ?? null, FILTER_VALIDATE_FLOAT);
+            $y = filter_var($item['y'] ?? null, FILTER_VALIDATE_FLOAT);
+            $title = sanitize_text_field($item['title'] ?? '');
+            $description = sanitize_textarea_field($item['description'] ?? '');
+            $upload_key = sanitize_key($item['upload_key'] ?? '');
+            if ($x === false || $y === false || $x < 0 || $x > 100 || $y < 0 || $y > 100 || !$title || !$description) {
+                return new WP_Error('pm3_invalid_feature_item', 'Posisi, judul, dan penjelasan setiap fitur harus valid.', array('status' => 400));
+            }
+            if ($upload_key && !preg_match('/^edit_hotspot_image_[0-9]+$/', $upload_key)) {
+                return new WP_Error('pm3_invalid_feature_upload', 'Data unggahan foto fitur tidak valid.', array('status' => 400));
+            }
+            $normalized_features[] = array(
+                'x' => (float) $x,
+                'y' => (float) $y,
+                'title' => $title,
+                'description' => $description,
+                'upload_key' => $upload_key,
+            );
+        }
+
         $files = $req->get_file_params();
         if (empty($files['motor_image'])) {
             return new WP_Error('pm3_motor_image_required', 'Foto utama motor wajib diunggah.', array('status' => 400));
@@ -1084,6 +1119,43 @@ class PM3_REST_API {
         }
         unset($variant);
 
+        $feature_base_url = $main_image['url'];
+        if (!empty($files['hotspot_base_image']['name'])) {
+            $feature_base = self::create_motor_attachment($files['hotspot_base_image'], $name . ' - Fitur Unggulan');
+            if (is_wp_error($feature_base)) {
+                foreach ($attachments as $attachment_id) {
+                    wp_delete_attachment($attachment_id, true);
+                }
+                return $feature_base;
+            }
+            $attachments[] = (int) $feature_base['id'];
+            $feature_base_url = $feature_base['url'];
+        }
+        foreach ($normalized_features as &$feature) {
+            $feature['image'] = '';
+            if (!$feature['upload_key']) {
+                unset($feature['upload_key']);
+                continue;
+            }
+            if (empty($files[$feature['upload_key']]['name'])) {
+                foreach ($attachments as $attachment_id) {
+                    wp_delete_attachment($attachment_id, true);
+                }
+                return new WP_Error('pm3_missing_feature_image', 'Foto fitur yang dipilih tidak diterima.', array('status' => 400));
+            }
+            $feature_image = self::create_motor_attachment($files[$feature['upload_key']], $name . ' - ' . $feature['title']);
+            if (is_wp_error($feature_image)) {
+                foreach ($attachments as $attachment_id) {
+                    wp_delete_attachment($attachment_id, true);
+                }
+                return $feature_image;
+            }
+            $attachments[] = (int) $feature_image['id'];
+            $feature['image'] = $feature_image['url'];
+            unset($feature['upload_key']);
+        }
+        unset($feature);
+
         $motor_saved = $wpdb->insert($t['motors'], array(
             'slug'       => $slug,
             'code'       => $code,
@@ -1125,6 +1197,19 @@ class PM3_REST_API {
                 }
                 return new WP_Error('pm3_variant_save_failed', 'Varian warna gagal disimpan. Silakan coba lagi.', array('status' => 500));
             }
+        }
+
+        $feature_option_name = 'pm3_motor_features_' . $slug;
+        $saved_features = array('base' => $feature_base_url, 'items' => $normalized_features);
+        update_option($feature_option_name, $saved_features, false);
+        if (wp_json_encode(get_option($feature_option_name, null)) !== wp_json_encode($saved_features)) {
+            delete_option($feature_option_name);
+            $wpdb->delete($t['variants'], array('motor_id' => $mid));
+            $wpdb->delete($t['motors'], array('id' => $mid));
+            foreach ($attachments as $attachment_id) {
+                wp_delete_attachment($attachment_id, true);
+            }
+            return new WP_Error('pm3_motor_feature_save_failed', 'Fitur unggulan unit gagal disimpan.', array('status' => 500));
         }
 
         PM3_Database::log_activity('motor_created', 'motor', $slug, array('name' => $name, 'otr' => $otr, 'variants' => count($variant_data)));

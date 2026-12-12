@@ -123,6 +123,12 @@ class PM3_REST_API {
                 'permission_callback' => $admin_perm,
             ),
             array(
+                // Multipart FormData uploads are submitted with POST so PHP parses $_FILES reliably.
+                'methods'             => 'POST',
+                'callback'            => array(__CLASS__, 'update_admin_motor'),
+                'permission_callback' => $admin_perm,
+            ),
+            array(
                 'methods'             => 'DELETE',
                 'callback'            => array(__CLASS__, 'archive_admin_motor'),
                 'permission_callback' => $admin_perm,
@@ -1134,6 +1140,7 @@ class PM3_REST_API {
         }
 
         $update = array('updated_at' => current_time('mysql'));
+        $target_otr = (int) $existing['otr'];
         if ($req->get_param('name') !== null) {
             $name = sanitize_text_field($req->get_param('name'));
             if ($name === '') {
@@ -1169,7 +1176,7 @@ class PM3_REST_API {
                 return new WP_Error('pm3_invalid_otr', 'Harga OTR harus lebih besar dari 0.', array('status' => 400));
             }
             $update['otr'] = $otr;
-            $wpdb->update($t['variants'], array('price' => $otr), array('motor_id' => $id));
+            $target_otr = $otr;
         }
         if ($req->get_param('tagline') !== null) {
             $update['tagline'] = sanitize_textarea_field($req->get_param('tagline'));
@@ -1178,9 +1185,172 @@ class PM3_REST_API {
             $update['visible'] = $req->get_param('visible') ? 1 : 0;
         }
 
-        $wpdb->update($t['motors'], $update, array('id' => $id));
-        PM3_Database::log_activity('motor_updated', 'motor', $existing['slug'], $update);
-        return rest_ensure_response(array('ok' => true, 'data' => array('id' => $id)));
+        $existing_variants = $wpdb->get_results($wpdb->prepare(
+            "SELECT id, variant_name, color_name, color_hex, stock, image FROM {$t['variants']} WHERE motor_id = %d ORDER BY id ASC",
+            $id
+        ), ARRAY_A);
+        $existing_by_id = array();
+        foreach ($existing_variants as $variant) {
+            $existing_by_id[(int) $variant['id']] = $variant;
+        }
+
+        $variants = $req->get_param('variants');
+        if (is_string($variants)) {
+            $variants = json_decode($variants, true);
+        }
+        $variant_updates = array();
+        $new_variant_count = 0;
+        if ($variants !== null) {
+            if (!is_array($variants) || count($variants) < 1 || count($variants) > 12) {
+                return new WP_Error('pm3_invalid_variants', 'Data warna harus berisi 1 sampai 12 warna.', array('status' => 400));
+            }
+            foreach (array_values($variants) as $index => $variant) {
+                $variant_id = (int) ($variant['id'] ?? 0);
+                if ($variant_id && !isset($existing_by_id[$variant_id])) {
+                    return new WP_Error('pm3_invalid_variant_id', 'Warna yang dipilih bukan milik motor ini.', array('status' => 400));
+                }
+                if (!$variant_id) {
+                    $new_variant_count++;
+                }
+                $color_name = sanitize_text_field($variant['color_name'] ?? '');
+                $color_hex = sanitize_hex_color($variant['color_hex'] ?? '');
+                if (!$color_name || !$color_hex) {
+                    return new WP_Error('pm3_invalid_color', 'Nama dan swatch warna wajib diisi.', array('status' => 400));
+                }
+
+                $upload_key = sanitize_key($variant['upload_key'] ?? '');
+                if ($upload_key && !preg_match('/^edit_variant_image_[0-9]+$/', $upload_key)) {
+                    return new WP_Error('pm3_invalid_color_image', 'Data foto warna tidak valid.', array('status' => 400));
+                }
+                $initial_stock = 0;
+                if (!$variant_id) {
+                    $initial_stock = (int) ($variant['stock'] ?? 0);
+                    if ($initial_stock < 0) {
+                        return new WP_Error('pm3_invalid_color_stock', 'Stok awal warna tidak boleh negatif.', array('status' => 400));
+                    }
+                }
+
+                $variant_updates[] = array(
+                    'id'           => $variant_id,
+                    'variant_name' => $variant_id ? $existing_by_id[$variant_id]['variant_name'] : sanitize_text_field($variant['variant_name'] ?? ($existing_variants[0]['variant_name'] ?? 'Standard')),
+                    'color_name'   => $color_name,
+                    'color_hex'    => $color_hex,
+                    'stock'        => $initial_stock,
+                    'upload_key'   => $upload_key,
+                    'index'        => $index,
+                    'image'        => $variant_id ? $existing_by_id[$variant_id]['image'] : '',
+                );
+            }
+            if (count($existing_variants) + $new_variant_count > 12) {
+                return new WP_Error('pm3_too_many_variants', 'Maksimal 12 warna per motor.', array('status' => 400));
+            }
+        }
+
+        $new_attachment_ids = array();
+        $cleanup_attachments = function () use (&$new_attachment_ids) {
+            foreach ($new_attachment_ids as $attachment_id) {
+                wp_delete_attachment((int) $attachment_id, true);
+            }
+            $new_attachment_ids = array();
+        };
+        $files = $req->get_file_params();
+        $main_image_url = esc_url_raw($existing['image']);
+        if (!empty($files['main_image']['name'])) {
+            $main_image = self::create_motor_attachment($files['main_image'], $existing['name']);
+            if (is_wp_error($main_image)) {
+                return $main_image;
+            }
+            $new_attachment_ids[] = (int) $main_image['id'];
+            $main_image_url = $main_image['url'];
+            $update['image'] = $main_image_url;
+        }
+
+        foreach ($variant_updates as &$variant) {
+            $variant['image'] = $variant['image'] ?: $main_image_url;
+            if (!$variant['upload_key']) {
+                continue;
+            }
+            if (empty($files[$variant['upload_key']]['name'])) {
+                $cleanup_attachments();
+                return new WP_Error('pm3_missing_color_image', 'Foto warna yang dipilih tidak diterima.', array('status' => 400));
+            }
+            $image = self::create_motor_attachment($files[$variant['upload_key']], $existing['name'] . ' - ' . $variant['color_name']);
+            if (is_wp_error($image)) {
+                $cleanup_attachments();
+                return $image;
+            }
+            $new_attachment_ids[] = (int) $image['id'];
+            $variant['image'] = $image['url'];
+        }
+        unset($variant);
+
+        if ($wpdb->query('START TRANSACTION') === false) {
+            $cleanup_attachments();
+            return new WP_Error('pm3_motor_update_transaction', 'Perubahan motor gagal dimulai. Silakan coba lagi.', array('status' => 500));
+        }
+        $rollback = function ($code, $message) use ($wpdb, $cleanup_attachments) {
+            $wpdb->query('ROLLBACK');
+            $cleanup_attachments();
+            return new WP_Error($code, $message, array('status' => 500));
+        };
+
+        if ($wpdb->update($t['motors'], $update, array('id' => $id)) === false) {
+            return $rollback('pm3_motor_update_failed', 'Data motor gagal diperbarui.');
+        }
+        if ($target_otr !== (int) $existing['otr'] && $wpdb->update($t['variants'], array('price' => $target_otr), array('motor_id' => $id)) === false) {
+            return $rollback('pm3_motor_variant_price_failed', 'Harga varian motor gagal diperbarui.');
+        }
+
+        $changed_variant_ids = array();
+        foreach ($variant_updates as $variant) {
+            $variant_data = array(
+                'variant_name' => $variant['variant_name'],
+                'color_name'   => $variant['color_name'],
+                'color_hex'    => $variant['color_hex'],
+                'image'        => $variant['image'],
+            );
+            if ($variant['id']) {
+                $saved = $wpdb->update($t['variants'], $variant_data, array('id' => $variant['id'], 'motor_id' => $id));
+                $variant_id = (int) $variant['id'];
+            } else {
+                $variant_data['motor_id'] = $id;
+                $variant_data['price'] = $target_otr;
+                $variant_data['stock'] = $variant['stock'];
+                $variant_data['reserved_stock'] = 0;
+                $saved = $wpdb->insert($t['variants'], $variant_data);
+                $variant_id = (int) $wpdb->insert_id;
+            }
+            if ($saved === false || $variant_id < 1) {
+                return $rollback('pm3_motor_color_save_failed', 'Perubahan warna motor gagal disimpan.');
+            }
+            $changed_variant_ids[] = $variant_id;
+
+            if (!$variant['id']) {
+                $movement_saved = $wpdb->insert($t['stock_movements'], array(
+                    'variant_id'    => $variant_id,
+                    'motor_id'      => $id,
+                    'delta'         => $variant['stock'],
+                    'stock_after'   => $variant['stock'],
+                    'reason'        => 'Stok awal warna baru',
+                    'actor_user_id' => get_current_user_id(),
+                    'created_at'    => current_time('mysql'),
+                ));
+                if ($movement_saved === false) {
+                    return $rollback('pm3_motor_color_stock_log_failed', 'Riwayat stok warna baru gagal disimpan.');
+                }
+            }
+        }
+
+        if ($wpdb->query('COMMIT') === false) {
+            return $rollback('pm3_motor_update_commit_failed', 'Perubahan motor gagal diselesaikan. Silakan coba lagi.');
+        }
+
+        $activity = $update;
+        if ($changed_variant_ids) {
+            $activity['variant_ids'] = $changed_variant_ids;
+        }
+        PM3_Database::log_activity('motor_updated', 'motor', $existing['slug'], $activity);
+        return rest_ensure_response(array('ok' => true, 'data' => array('id' => $id, 'variant_ids' => $changed_variant_ids)));
     }
 
     public static function archive_admin_motor($req) {

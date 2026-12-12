@@ -486,12 +486,12 @@
           <div style="display:grid;gap:14px;">
             ${state.motors.map((m) => `
               <div class="pm3-card" style="padding:18px;">
-                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
+                <div class="pm3-stock-motor-header">
                   <div style="display:flex;align-items:center;gap:12px;">
                     <img src="${imgUrl(m.image)}" alt="${esc(m.name)}" style="width:56px;height:40px;object-fit:contain;" />
                     <div><strong>${esc(m.name)}</strong> <span class="pm3-badge pm3-badge-neutral">${esc(m.category)}</span><div class="pm3-mono" style="font-size:11px;color:var(--pm3-text-muted);">${esc(m.code)} · OTR ${fmtRp(m.otr)} · Total ${m.stock} unit</div></div>
                   </div>
-                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <div class="pm3-stock-motor-actions">
                     <button type="button" class="pm3-btn pm3-btn-sm ${m.visible ? 'pm3-btn-success' : 'pm3-btn-outline'}" data-vis="${m.db_id}" data-cur="${m.visible ? 1 : 0}">${m.visible ? '● Tampil di Website' : 'Disembunyikan'}</button>
                     <button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-edit-stock-motor="${m.db_id}">${ico('pencil')} Edit</button>
                     <button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-archive="${m.db_id}" data-name="${esc(m.name)}">${ico('trash-2')} Hapus</button>
@@ -806,6 +806,7 @@
       let html = '';
       let nextUnitColorIndex = 1;
       const stockMotor = state.motors.find((m) => Number(m.db_id) === Number(state.selectedStockMotorId));
+      let nextEditColorIndex = stockMotor?.colors?.length || 0;
       const renderUnitColorRow = (index) => `
         <div class="pm3-card" data-mu-color-row="${index}" style="display:grid;gap:12px;padding:16px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
@@ -817,6 +818,20 @@
             <div class="pm3-field"><label class="pm3-label" for="mu-color-hex-${index}">Kode warna *</label><div style="display:flex;align-items:center;gap:10px;"><input id="mu-color-hex-${index}" data-mu-color-hex type="color" value="#111315" style="width:54px;height:44px;padding:4px;border:1px solid var(--pm3-border-strong);border-radius:8px;background:#fff;" /><span class="pm3-mono" data-mu-hex-label>#111315</span></div></div>
             <div class="pm3-field"><label class="pm3-label" for="mu-color-stock-${index}">Stok warna ini *</label><input id="mu-color-stock-${index}" data-mu-color-stock class="pm3-input" type="number" min="0" required value="0" /></div>
             <div class="pm3-field"><label class="pm3-label" for="mu-color-image-${index}">Foto warna (opsional)</label><input id="mu-color-image-${index}" data-mu-color-image data-preview="mu-color-preview-${index}" class="pm3-input" type="file" accept="image/jpeg,image/png,image/webp" /><img id="mu-color-preview-${index}" alt="Pratinjau warna ${index + 1}" hidden style="width:100%;height:110px;object-fit:contain;background:var(--pm3-surface-canvas);border-radius:8px;padding:8px;" /></div>
+          </div>
+        </div>`;
+      const renderEditStockColorRow = (variant, index, isNew = false) => `
+        <div class="pm3-card pm3-stock-edit-color" data-edit-color-row data-variant-id="${isNew ? '' : Number(variant.id)}" data-variant-group="${esc(variant.variant_name || 'Standard')}" style="display:grid;gap:12px;padding:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <strong>${isNew ? 'Warna baru' : `Warna ${esc(variant.name)}`}</strong>
+            ${isNew ? `<button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-remove-edit-color aria-label="Hapus warna baru">Hapus</button>` : '<span class="pm3-badge pm3-badge-neutral">Stok dipertahankan</span>'}
+          </div>
+          <div class="pm3-stock-edit-color-grid">
+            <div class="pm3-field"><label class="pm3-label" for="esm-color-name-${index}">Nama warna *</label><input id="esm-color-name-${index}" class="pm3-input" data-edit-color-name required maxlength="120" value="${esc(variant.name || '')}" /></div>
+            <div class="pm3-field"><label class="pm3-label" for="esm-color-hex-${index}">Warna swatch *</label><div class="pm3-stock-edit-swatch"><input id="esm-color-hex-${index}" class="pm3-input" data-edit-color-hex type="color" value="${esc(variant.hex || '#111315')}" /><span class="pm3-mono" data-edit-color-hex-label>${esc((variant.hex || '#111315').toUpperCase())}</span></div></div>
+            ${isNew ? `<div class="pm3-field"><label class="pm3-label" for="esm-color-stock-${index}">Stok awal *</label><input id="esm-color-stock-${index}" class="pm3-input" data-edit-color-stock type="number" min="0" step="1" required value="0" /></div>` : `<div class="pm3-field"><span class="pm3-label">Stok saat ini</span><span class="pm3-stock-edit-current-stock">${Number(variant.stock) || 0} unit</span></div>`}
+            <div class="pm3-field"><label class="pm3-label" for="esm-color-image-${index}">Foto warna (opsional)</label><input id="esm-color-image-${index}" class="pm3-input" data-edit-color-image type="file" accept="image/jpeg,image/png,image/webp" data-preview="esm-color-preview-${index}" /><small style="color:var(--pm3-text-muted);">JPG, PNG, atau WebP. Maksimal 8 MB.</small></div>
+            <img id="esm-color-preview-${index}" class="pm3-stock-edit-color-preview" src="${esc(variant.image || stockMotor.image)}" alt="Pratinjau ${esc(variant.name || 'warna baru')}" />
           </div>
         </div>`;
 
@@ -844,17 +859,23 @@
       } else if (state.modal === 'edit-stock-motor' && stockMotor) {
         html = `
           <div class="pm3-modal-backdrop" data-close-modal="1" role="dialog" aria-modal="true" aria-label="Edit Motor">
-            <div class="pm3-modal" style="max-width:620px;" onclick="event.stopPropagation()">
+            <div class="pm3-modal pm3-stock-edit-modal" onclick="event.stopPropagation()">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><h2 class="pm3-display" style="font-size:26px;">EDIT MOTOR</h2><button type="button" class="pm3-page-btn" data-close-modal="1" aria-label="Tutup">✕</button></div>
               <form id="mdl-edit-stock-motor" style="display:grid;gap:14px;">
-                <div class="pm3-field"><label class="pm3-label" for="esm-name">Nama Tipe Motor *</label><input id="esm-name" class="pm3-input" required maxlength="160" value="${esc(stockMotor.name)}" /></div>
-                <div class="pm3-form-grid-2">
+                <div class="pm3-stock-edit-main-grid">
+                  <div class="pm3-field"><label class="pm3-label" for="esm-name">Nama Tipe Motor *</label><input id="esm-name" class="pm3-input" required maxlength="160" value="${esc(stockMotor.name)}" /></div>
                   <div class="pm3-field"><label class="pm3-label" for="esm-code">Kode Tipe *</label><input id="esm-code" class="pm3-input" required maxlength="64" value="${esc(stockMotor.code)}" /></div>
-                  <div class="pm3-field"><label class="pm3-label" for="esm-category">Kategori</label><select id="esm-category" class="pm3-select">${[...new Set(['Matic', 'Sport', 'Cub', 'Electric', stockMotor.category].filter(Boolean))].map((category) => `<option value="${esc(category)}" ${stockMotor.category === category ? 'selected' : ''}>${esc(category)}</option>`).join('')}</select></div>
+                  <div class="pm3-field"><label class="pm3-label" for="esm-category">Kategori</label><select id="esm-category" class="pm3-select pm3-stock-edit-select">${[...new Set(['Matic', 'Sport', 'Cub', 'Electric', stockMotor.category].filter(Boolean))].map((category) => `<option value="${esc(category)}" ${stockMotor.category === category ? 'selected' : ''}>${esc(category)}</option>`).join('')}</select></div>
                   <div class="pm3-field"><label class="pm3-label" for="esm-otr">Harga OTR (Rp) *</label><input id="esm-otr" class="pm3-input" type="number" min="1" step="1000" required value="${Number(stockMotor.otr) || 0}" /></div>
+                  <div class="pm3-field"><label class="pm3-label" for="esm-image">Foto utama motor (opsional)</label><input id="esm-image" class="pm3-input" type="file" accept="image/jpeg,image/png,image/webp" /><small style="color:var(--pm3-text-muted);">Kosongkan jika foto tidak diganti. JPG, PNG, atau WebP maksimal 8 MB.</small></div>
+                  <img id="esm-main-preview" class="pm3-stock-edit-main-preview" src="${esc(stockMotor.image)}" alt="Pratinjau foto utama ${esc(stockMotor.name)}" />
                 </div>
                 <div class="pm3-field"><label class="pm3-label" for="esm-tagline">Deskripsi Singkat</label><textarea id="esm-tagline" class="pm3-input" rows="3" maxlength="2000">${esc(stockMotor.tagline || '')}</textarea></div>
-                <p style="margin:0;color:var(--pm3-text-muted);font-size:12px;">Perubahan ini tidak mengubah daftar warna atau jumlah stok.</p>
+                <section class="pm3-stock-edit-colors-section">
+                  <div class="pm3-stock-edit-colors-heading"><div><h3 class="pm3-display" style="font-size:20px;margin:0;">WARNA &amp; FOTO VARIAN</h3><small>Stok warna lama dipertahankan; tambah warna baru di sini.</small></div><button type="button" id="esm-add-color" class="pm3-btn pm3-btn-outline pm3-btn-sm">+ Tambah warna</button></div>
+                  <div id="esm-color-rows" style="display:grid;gap:12px;">${(stockMotor.colors || []).map((variant, index) => renderEditStockColorRow(variant, index)).join('') || '<p style="margin:0;color:var(--pm3-text-muted);">Belum ada warna. Tambahkan minimal satu warna untuk ditampilkan di website.</p>'}</div>
+                </section>
+                <p style="margin:0;color:var(--pm3-text-muted);font-size:12px;">Warna lama tidak dihapus agar referensi pesanan dan stok tetap aman.</p>
                 <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-close-modal="1">Batal</button><button type="submit" class="pm3-btn pm3-btn-primary pm3-btn-sm">Simpan Perubahan</button></div>
               </form>
             </div>
@@ -917,6 +938,34 @@
 
       slot.innerHTML = html;
       slot.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', () => { state.modal = null; renderModal(); }));
+      const mainImageInput = slot.querySelector('#esm-image');
+      mainImageInput?.addEventListener('change', () => {
+        const file = mainImageInput.files?.[0];
+        if (!file) return;
+        const preview = slot.querySelector('#esm-main-preview');
+        preview.src = URL.createObjectURL(file);
+      });
+      slot.querySelector('#esm-add-color')?.addEventListener('click', () => {
+        const rows = slot.querySelector('#esm-color-rows');
+        const existingRows = rows.querySelectorAll('[data-edit-color-row]');
+        if (existingRows.length >= 12) { showToast('Maksimal 12 warna per motor.', true); return; }
+        const index = nextEditColorIndex++;
+        rows.insertAdjacentHTML('beforeend', renderEditStockColorRow({ name: '', hex: '#111315', image: stockMotor.image, variant_name: stockMotor.colors?.[0]?.variant_name || 'Standard' }, index, true));
+      });
+      slot.querySelector('#esm-color-rows')?.addEventListener('input', (event) => {
+        if (!event.target.matches('[data-edit-color-hex]')) return;
+        const label = event.target.closest('.pm3-field')?.querySelector('[data-edit-color-hex-label]');
+        if (label) label.textContent = event.target.value.toUpperCase();
+      });
+      slot.querySelector('#esm-color-rows')?.addEventListener('change', (event) => {
+        const input = event.target;
+        if (!input.matches('[data-edit-color-image]') || !input.files?.[0]) return;
+        const preview = slot.querySelector(`#${input.dataset.preview}`);
+        if (preview) preview.src = URL.createObjectURL(input.files[0]);
+      });
+      slot.querySelector('#esm-color-rows')?.addEventListener('click', (event) => {
+        event.target.closest('[data-remove-edit-color]')?.closest('[data-edit-color-row]')?.remove();
+      });
       slot.querySelector('#mdl-edit-stock-motor')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const form = e.currentTarget;
@@ -924,13 +973,31 @@
         submit.disabled = true;
         submit.textContent = 'Menyimpan…';
         try {
-          await api(`admin/motors/${stockMotor.db_id}`, { method: 'PATCH', body: {
-            name: form.querySelector('#esm-name').value.trim(),
-            code: form.querySelector('#esm-code').value.trim(),
-            category: form.querySelector('#esm-category').value,
-            otr: Number(form.querySelector('#esm-otr').value),
-            tagline: form.querySelector('#esm-tagline').value.trim(),
-          } });
+          const body = new FormData();
+          body.append('name', form.querySelector('#esm-name').value.trim());
+          body.append('code', form.querySelector('#esm-code').value.trim());
+          body.append('category', form.querySelector('#esm-category').value);
+          body.append('otr', form.querySelector('#esm-otr').value);
+          body.append('tagline', form.querySelector('#esm-tagline').value.trim());
+          const mainImage = form.querySelector('#esm-image').files?.[0];
+          if (mainImage) body.append('main_image', mainImage);
+          const colorRows = [...form.querySelectorAll('[data-edit-color-row]')];
+          const colors = colorRows.map((row, index) => {
+            const uploadKey = `edit_variant_image_${index}`;
+            const image = row.querySelector('[data-edit-color-image]').files?.[0];
+            if (image) body.append(uploadKey, image);
+            return {
+              id: Number(row.dataset.variantId) || 0,
+              variant_name: row.dataset.variantGroup || 'Standard',
+              color_name: row.querySelector('[data-edit-color-name]').value.trim(),
+              color_hex: row.querySelector('[data-edit-color-hex]').value,
+              stock: Number(row.querySelector('[data-edit-color-stock]')?.value || 0),
+              upload_key: image ? uploadKey : '',
+            };
+          });
+          if (!colors.length) throw new Error('Tambahkan minimal satu warna motor.');
+          body.append('variants', JSON.stringify(colors));
+          await api(`admin/motors/${stockMotor.db_id}`, { method: 'POST', body });
           state.modal = null;
           showToast('Data motor berhasil diperbarui.');
           await refreshData();

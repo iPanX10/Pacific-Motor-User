@@ -92,6 +92,7 @@
       selectedCustomer: null,
       selectedCmsMotorId: null,
       selectedStockMotorId: null,
+      selectedPromotionId: null,
       orderSearch: '',
       custSearch: '',
       reportFrom: '',
@@ -514,14 +515,22 @@
           </div>
         `;
         el.querySelectorAll('[data-vstk]').forEach((b) => b.addEventListener('click', async () => {
-          await api(`admin/variants/${b.dataset.vstk}/stock`, { method: 'POST', body: { delta: Number(b.dataset.delta), reason: 'Penyesuaian stok dashboard' } });
-          showToast('Stok varian diperbarui & dicatat di log.');
-          await refreshData();
+          b.disabled = true;
+          try {
+            await api(`admin/variants/${b.dataset.vstk}/stock`, { method: 'POST', body: { delta: Number(b.dataset.delta), reason: 'Penyesuaian stok dashboard' } });
+            showToast('Stok varian diperbarui & dicatat di log.');
+            await refreshData();
+          } catch (err) { showToast(err.message, true); }
+          finally { b.disabled = false; }
         }));
         el.querySelectorAll('[data-vis]').forEach((b) => b.addEventListener('click', async () => {
-          await api(`admin/motors/${b.dataset.vis}`, { method: 'PATCH', body: { visible: b.dataset.cur !== '1' } });
-          showToast('Visibilitas katalog diperbarui.');
-          await refreshData();
+          b.disabled = true;
+          try {
+            await api(`admin/motors/${b.dataset.vis}`, { method: 'PATCH', body: { visible: b.dataset.cur !== '1' } });
+            showToast('Visibilitas katalog diperbarui.');
+            await refreshData();
+          } catch (err) { showToast(err.message, true); }
+          finally { b.disabled = false; }
         }));
         el.querySelectorAll('[data-edit-stock-motor]').forEach((b) => b.addEventListener('click', () => {
           state.selectedStockMotorId = Number(b.dataset.editStockMotor);
@@ -578,7 +587,10 @@
               ${state.promotions.map((p) => `
                 <div style="padding:12px;border:1px solid var(--pm3-border-subtle);border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
                   <div><span class="pm3-badge pm3-badge-danger" style="font-size:10px;">${esc(p.badge)}</span><strong style="display:block;margin-top:4px;">${esc(p.title)}</strong><div style="font-size:12px;color:var(--pm3-text-secondary);">${esc(p.description)}</div></div>
-                  <button type="button" class="pm3-btn pm3-btn-sm ${Number(p.active) ? 'pm3-btn-success' : 'pm3-btn-outline'}" data-promo-toggle="${p.id}" data-active="${Number(p.active)}">${Number(p.active) ? 'Aktif' : 'Nonaktif'}</button>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">
+                    <button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-edit-promo="${p.id}">${ico('pencil')} Edit</button>
+                    <button type="button" class="pm3-btn pm3-btn-sm ${Number(p.active) ? 'pm3-btn-success' : 'pm3-btn-outline'}" data-promo-toggle="${p.id}" data-active="${Number(p.active)}">${Number(p.active) ? 'Aktif' : 'Nonaktif'}</button>
+                  </div>
                 </div>
               `).join('')}
             </div>
@@ -625,9 +637,16 @@
           await refreshData();
         });
         el.querySelectorAll('[data-promo-toggle]').forEach((b) => b.addEventListener('click', async () => {
-          await api(`admin/promotions/${b.dataset.promoToggle}`, { method: 'PATCH', body: { active: b.dataset.active !== '1' } });
-          showToast('Status promo diperbarui.');
-          await refreshData();
+          try {
+            await api(`admin/promotions/${b.dataset.promoToggle}`, { method: 'PATCH', body: { active: b.dataset.active !== '1' } });
+            showToast('Status promo diperbarui.');
+            await refreshData();
+          } catch (err) { showToast(err.message, true); }
+        }));
+        el.querySelectorAll('[data-edit-promo]').forEach((b) => b.addEventListener('click', () => {
+          state.selectedPromotionId = Number(b.dataset.editPromo);
+          state.modal = 'edit-promo';
+          renderModal();
         }));
       }
 
@@ -690,9 +709,19 @@
               <button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-print-report>${ico('printer')} Cetak PDF</button>
             </div>
           </div>
+          <form id="adm-report-filter" class="pm3-card" style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:20px;">
+            <div class="pm3-field"><label class="pm3-label" for="adm-report-from">Dari tanggal</label><input id="adm-report-from" class="pm3-input" type="date" value="${esc(state.reportFrom)}" /></div>
+            <div class="pm3-field"><label class="pm3-label" for="adm-report-to">Sampai tanggal</label><input id="adm-report-to" class="pm3-input" type="date" value="${esc(state.reportTo)}" /></div>
+            <button type="submit" class="pm3-btn pm3-btn-primary pm3-btn-sm">Terapkan Filter</button>
+            <button type="button" id="adm-report-reset" class="pm3-btn pm3-btn-outline pm3-btn-sm">Reset</button>
+          </form>
           <div class="pm3-card pm3-report-chart-card" style="margin-bottom:20px;">
             <h2 class="pm3-display" style="font-size:24px;margin-bottom:12px;">TREN PESANAN BULANAN (DATABASE AKTUAL)</h2>
             <div class="pm3-report-chart-wrap"><canvas id="pm3-sales-chart"></canvas></div>
+          </div>
+          <div class="pm3-card" style="margin-bottom:20px;">
+            <h2 class="pm3-display" style="font-size:22px;margin-bottom:12px;">RINGKASAN STATUS PESANAN</h2>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">${rep.by_status.map((item) => `<div style="display:flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid var(--pm3-border-subtle);border-radius:8px;background:var(--pm3-surface-canvas);">${statusBadge(item.status)}<strong class="pm3-mono">${Number(item.cnt) || 0}</strong></div>`).join('') || '<span style="color:var(--pm3-text-secondary);">Tidak ada pesanan pada rentang tanggal ini.</span>'}</div>
           </div>
           <div class="pm3-form-grid-2" style="margin-bottom:20px;">
             <div class="pm3-card">
@@ -742,13 +771,31 @@
           }
         }
 
+        el.querySelector('#adm-report-filter')?.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const from = el.querySelector('#adm-report-from').value;
+          const to = el.querySelector('#adm-report-to').value;
+          if (from && to && from > to) { showToast('Tanggal awal harus sebelum atau sama dengan tanggal akhir.', true); return; }
+          state.reportFrom = from;
+          state.reportTo = to;
+          try { await refreshData(); } catch (err) { showToast(err.message, true); }
+        });
+        el.querySelector('#adm-report-reset')?.addEventListener('click', async () => {
+          state.reportFrom = '';
+          state.reportTo = '';
+          try { await refreshData(); } catch (err) { showToast(err.message, true); }
+        });
+
         el.querySelector('[data-export-reports]')?.addEventListener('click', async (event) => {
           const button = event.currentTarget;
           const originalMarkup = button.innerHTML;
           button.disabled = true;
           button.textContent = 'Menyiapkan CSV…';
           try {
-            const response = await fetch(`${CFG.restUrl}admin/reports/export`, {
+            const params = new URLSearchParams();
+            if (state.reportFrom) params.set('from', state.reportFrom);
+            if (state.reportTo) params.set('to', state.reportTo);
+            const response = await fetch(`${CFG.restUrl}admin/reports/export${params.size ? `?${params}` : ''}`, {
               credentials: 'same-origin',
               headers: { 'X-WP-Nonce': CFG.nonce, Accept: 'application/json' },
             });
@@ -803,6 +850,7 @@
       if (!state.modal) { slot.innerHTML = ''; return; }
 
       const sel = state.bookings.find((o) => o.id === state.selectedBookingId);
+      const selectedPromo = state.promotions.find((p) => Number(p.id) === Number(state.selectedPromotionId));
       let html = '';
       let nextUnitColorIndex = 1;
       let nextUnitHotspotIndex = 0;
@@ -940,7 +988,22 @@
                 <div class="pm3-field"><label class="pm3-label" for="mp-title">Judul Promo *</label><input id="mp-title" class="pm3-input" required placeholder="Diskon DP Akhir Tahun Rp 1 Juta" /></div>
                 <div class="pm3-field"><label class="pm3-label" for="mp-badge">Badge</label><input id="mp-badge" class="pm3-input" value="PROMO SPESIAL" /></div>
                 <div class="pm3-field"><label class="pm3-label" for="mp-desc">Deskripsi</label><textarea id="mp-desc" class="pm3-input" rows="2"></textarea></div>
+                <div class="pm3-form-grid-2"><div class="pm3-field"><label class="pm3-label" for="mp-from">Mulai berlaku</label><input id="mp-from" class="pm3-input" type="date" /></div><div class="pm3-field"><label class="pm3-label" for="mp-until">Berakhir pada</label><input id="mp-until" class="pm3-input" type="date" /></div></div>
                 <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-close-modal="1">Batal</button><button type="submit" class="pm3-btn pm3-btn-primary pm3-btn-sm">Simpan Promo</button></div>
+              </form>
+            </div>
+          </div>`;
+      } else if (state.modal === 'edit-promo' && selectedPromo) {
+        html = `
+          <div class="pm3-modal-backdrop" data-close-modal="1" role="dialog" aria-modal="true" aria-label="Edit Promo">
+            <div class="pm3-modal" onclick="event.stopPropagation()">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><h2 class="pm3-display" style="font-size:26px;">EDIT PROMO</h2><button type="button" class="pm3-page-btn" data-close-modal="1" aria-label="Tutup">✕</button></div>
+              <form id="mdl-edit-promo" style="display:grid;gap:14px;">
+                <div class="pm3-field"><label class="pm3-label" for="mep-title">Judul Promo *</label><input id="mep-title" class="pm3-input" required maxlength="160" value="${esc(selectedPromo.title)}" /></div>
+                <div class="pm3-field"><label class="pm3-label" for="mep-badge">Badge</label><input id="mep-badge" class="pm3-input" maxlength="64" value="${esc(selectedPromo.badge || '')}" /></div>
+                <div class="pm3-field"><label class="pm3-label" for="mep-desc">Deskripsi</label><textarea id="mep-desc" class="pm3-input" rows="3" maxlength="2000">${esc(selectedPromo.description || '')}</textarea></div>
+                <div class="pm3-form-grid-2"><div class="pm3-field"><label class="pm3-label" for="mep-from">Mulai berlaku *</label><input id="mep-from" class="pm3-input" type="date" required value="${esc(selectedPromo.valid_from || '')}" /></div><div class="pm3-field"><label class="pm3-label" for="mep-until">Berakhir pada *</label><input id="mep-until" class="pm3-input" type="date" required value="${esc(selectedPromo.valid_until || '')}" /></div></div>
+                <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-close-modal="1">Batal</button><button type="submit" class="pm3-btn pm3-btn-primary pm3-btn-sm">Simpan Perubahan</button></div>
               </form>
             </div>
           </div>`;
@@ -1189,9 +1252,36 @@
       slot.querySelector('#mdl-add-promo')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
-          await api('admin/promotions', { method: 'POST', body: { title: slot.querySelector('#mp-title').value, badge: slot.querySelector('#mp-badge').value, description: slot.querySelector('#mp-desc').value } });
+          const validFrom = slot.querySelector('#mp-from').value;
+          const validUntil = slot.querySelector('#mp-until').value;
+          if (validFrom && validUntil && validFrom > validUntil) throw new Error('Tanggal mulai harus sebelum tanggal berakhir.');
+          await api('admin/promotions', { method: 'POST', body: { title: slot.querySelector('#mp-title').value, badge: slot.querySelector('#mp-badge').value, description: slot.querySelector('#mp-desc').value, valid_from: validFrom, valid_until: validUntil } });
           state.modal = null; showToast('Promo baru berhasil ditambahkan!'); await refreshData();
         } catch (err) { showToast(err.message, true); }
+      });
+      slot.querySelector('#mdl-edit-promo')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const validFrom = form.querySelector('#mep-from').value;
+        const validUntil = form.querySelector('#mep-until').value;
+        if (validFrom > validUntil) { showToast('Tanggal mulai harus sebelum atau sama dengan tanggal berakhir.', true); return; }
+        const submit = form.querySelector('[type="submit"]');
+        submit.disabled = true;
+        try {
+          await api(`admin/promotions/${selectedPromo.id}`, { method: 'PATCH', body: {
+            title: form.querySelector('#mep-title').value.trim(),
+            badge: form.querySelector('#mep-badge').value.trim(),
+            description: form.querySelector('#mep-desc').value.trim(),
+            valid_from: validFrom,
+            valid_until: validUntil,
+          } });
+          state.modal = null;
+          showToast('Promo berhasil diperbarui.');
+          await refreshData();
+        } catch (err) {
+          showToast(err.message, true);
+          submit.disabled = false;
+        }
       });
       refreshIcons();
     }

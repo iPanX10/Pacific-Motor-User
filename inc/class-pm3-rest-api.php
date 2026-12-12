@@ -297,11 +297,13 @@ class PM3_REST_API {
                 $update['nik_hash'] = $nik_hash;
                 $update['nik_masked'] = $nik_masked;
             }
-            $wpdb->update($t['customers'], $update, array('id' => (int) $existing['id']));
+            if ($wpdb->update($t['customers'], $update, array('id' => (int) $existing['id'])) === false) {
+                return new WP_Error('pm3_customer_update_failed', 'Data pelanggan gagal diperbarui.', array('status' => 500));
+            }
             return (int) $existing['id'];
         }
 
-        $wpdb->insert($t['customers'], array(
+        $saved = $wpdb->insert($t['customers'], array(
             'name'       => sanitize_text_field($name),
             'phone'      => $norm_phone,
             'nik_hash'   => $nik_hash,
@@ -310,7 +312,39 @@ class PM3_REST_API {
             'status'     => 'Aktif',
             'created_at' => current_time('mysql'),
         ));
+        if ($saved === false || (int) $wpdb->insert_id < 1) {
+            return new WP_Error('pm3_customer_save_failed', 'Data pelanggan gagal disimpan.', array('status' => 500));
+        }
         return (int) $wpdb->insert_id;
+    }
+
+    /** Start an atomic write only when every participating table uses InnoDB. */
+    private static function begin_atomic_write($table_names) {
+        global $wpdb;
+        $table_names = array_values(array_unique($table_names));
+        if (!$table_names) {
+            return new WP_Error('pm3_transaction_tables_missing', 'Transaksi database tidak dapat dimulai.', array('status' => 500));
+        }
+        $placeholders = implode(', ', array_fill(0, count($table_names), '%s'));
+        $sql = "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ({$placeholders})";
+        $engines = $wpdb->get_results($wpdb->prepare($sql, $table_names), ARRAY_A);
+        if (!is_array($engines) || count($engines) !== count($table_names)) {
+            return new WP_Error('pm3_transaction_engine_unknown', 'Penyimpanan belum dapat dipastikan mendukung transaksi. Silakan hubungi administrator.', array('status' => 503));
+        }
+        foreach ($engines as $table) {
+            if (strtolower((string) ($table['ENGINE'] ?? '')) !== 'innodb') {
+                return new WP_Error('pm3_transaction_engine_unsupported', 'Transaksi tidak dapat dilakukan karena tabel belum menggunakan engine InnoDB.', array('status' => 503));
+            }
+        }
+        if ($wpdb->query('START TRANSACTION') === false) {
+            return new WP_Error('pm3_transaction_start_failed', 'Transaksi database gagal dimulai. Silakan coba lagi.', array('status' => 500));
+        }
+        return true;
+    }
+
+    private static function rollback_atomic_write() {
+        global $wpdb;
+        $wpdb->query('ROLLBACK');
     }
 
     private static function calc_installment($otr, $dp, $tenor, $leasing_name) {
@@ -449,8 +483,22 @@ class PM3_REST_API {
             $monthly = self::calc_installment($otr, $dp, $tenor, $leasing);
         }
 
+        $transaction = self::begin_atomic_write(array($t['customers'], $t['bookings']));
+        if (is_wp_error($transaction)) {
+            PM3_Security::delete_private_upload($ktp_file);
+            PM3_Security::delete_private_upload($kk_file);
+            return $transaction;
+        }
+
         $customer_id = self::upsert_customer($name, $phone, $area, $nik);
+        if (is_wp_error($customer_id)) {
+            self::rollback_atomic_write();
+            PM3_Security::delete_private_upload($ktp_file);
+            PM3_Security::delete_private_upload($kk_file);
+            return $customer_id;
+        }
         if ($customer_id < 1) {
+            self::rollback_atomic_write();
             PM3_Security::delete_private_upload($ktp_file);
             PM3_Security::delete_private_upload($kk_file);
             return new WP_Error('pm3_customer_save_failed', 'Data pelanggan gagal disimpan. Silakan coba lagi.', array('status' => 500));
@@ -480,9 +528,16 @@ class PM3_REST_API {
             'created_at'          => $now,
         ));
         if ($booking_saved === false) {
+            self::rollback_atomic_write();
             PM3_Security::delete_private_upload($ktp_file);
             PM3_Security::delete_private_upload($kk_file);
             return new WP_Error('pm3_booking_save_failed', 'Pesanan gagal disimpan. Silakan coba lagi.', array('status' => 500));
+        }
+        if ($wpdb->query('COMMIT') === false) {
+            self::rollback_atomic_write();
+            PM3_Security::delete_private_upload($ktp_file);
+            PM3_Security::delete_private_upload($kk_file);
+            return new WP_Error('pm3_booking_commit_failed', 'Pemesanan gagal diselesaikan. Silakan coba lagi.', array('status' => 500));
         }
 
         PM3_Database::log_activity('booking_created', 'booking', $booking_code, array('motor' => $motor['name'], 'method' => $method));
@@ -561,8 +616,22 @@ class PM3_REST_API {
             $stnk_file = $res;
         }
 
+        $transaction = self::begin_atomic_write(array($t['customers'], $t['trade_ins']));
+        if (is_wp_error($transaction)) {
+            PM3_Security::delete_private_upload($photo_file);
+            PM3_Security::delete_private_upload($stnk_file);
+            return $transaction;
+        }
+
         $customer_id = self::upsert_customer($name, $phone, $area);
+        if (is_wp_error($customer_id)) {
+            self::rollback_atomic_write();
+            PM3_Security::delete_private_upload($photo_file);
+            PM3_Security::delete_private_upload($stnk_file);
+            return $customer_id;
+        }
         if ($customer_id < 1) {
+            self::rollback_atomic_write();
             PM3_Security::delete_private_upload($photo_file);
             PM3_Security::delete_private_upload($stnk_file);
             return new WP_Error('pm3_customer_save_failed', 'Data pelanggan gagal disimpan. Silakan coba lagi.', array('status' => 500));
@@ -588,9 +657,16 @@ class PM3_REST_API {
             'created_at'          => $now,
         ));
         if ($tradein_saved === false) {
+            self::rollback_atomic_write();
             PM3_Security::delete_private_upload($photo_file);
             PM3_Security::delete_private_upload($stnk_file);
             return new WP_Error('pm3_tradein_save_failed', 'Pengajuan trade-in gagal disimpan. Silakan coba lagi.', array('status' => 500));
+        }
+        if ($wpdb->query('COMMIT') === false) {
+            self::rollback_atomic_write();
+            PM3_Security::delete_private_upload($photo_file);
+            PM3_Security::delete_private_upload($stnk_file);
+            return new WP_Error('pm3_tradein_commit_failed', 'Pengajuan trade-in gagal diselesaikan. Silakan coba lagi.', array('status' => 500));
         }
 
         PM3_Database::log_activity('tradein_created', 'trade_in', $code, array('old_motor' => $old_motor, 'target' => $target_name));
@@ -757,12 +833,20 @@ class PM3_REST_API {
         $tenor = $method === 'cash' ? 0 : 35;
         $monthly = $method === 'cash' ? 0 : self::calc_installment($otr, $dp, $tenor, $leasing);
 
+        $transaction = self::begin_atomic_write(array($t['customers'], $t['bookings']));
+        if (is_wp_error($transaction)) {
+            return $transaction;
+        }
         $cid = self::upsert_customer($name, $phone, $area, '', true);
+        if (is_wp_error($cid) || $cid < 1) {
+            self::rollback_atomic_write();
+            return is_wp_error($cid) ? $cid : new WP_Error('pm3_customer_save_failed', 'Data pelanggan gagal disimpan.', array('status' => 500));
+        }
         $code = 'PM3-' . gmdate('ymd') . '-' . strtoupper(wp_generate_password(4, false, false));
         $now = current_time('mysql');
         $user = wp_get_current_user();
 
-        $wpdb->insert($t['bookings'], array(
+        $saved = $wpdb->insert($t['bookings'], array(
             'booking_code'        => $code,
             'customer_id'         => $cid,
             'motor_id'            => (int) $motor['id'],
@@ -782,8 +866,18 @@ class PM3_REST_API {
             'created_at'          => $now,
         ));
 
+        if ($saved === false || (int) $wpdb->insert_id < 1) {
+            self::rollback_atomic_write();
+            return new WP_Error('pm3_booking_save_failed', 'Pesanan manual gagal disimpan. Silakan coba lagi.', array('status' => 500));
+        }
+        $booking_id = (int) $wpdb->insert_id;
+        if ($wpdb->query('COMMIT') === false) {
+            self::rollback_atomic_write();
+            return new WP_Error('pm3_booking_commit_failed', 'Pesanan manual gagal diselesaikan. Silakan coba lagi.', array('status' => 500));
+        }
+
         PM3_Database::log_activity('manual_booking_created', 'booking', $code, array('motor' => $motor['name']));
-        return new WP_REST_Response(array('ok' => true, 'data' => array('id' => (int) $wpdb->insert_id, 'booking_code' => $code)), 201);
+        return new WP_REST_Response(array('ok' => true, 'data' => array('id' => $booking_id, 'booking_code' => $code)), 201);
     }
 
     public static function update_admin_booking($req) {
@@ -825,7 +919,9 @@ class PM3_REST_API {
             $update['admin_notes'] = sanitize_textarea_field($req->get_param('admin_notes'));
         }
 
-        $wpdb->update($t['bookings'], $update, array('id' => $id));
+        if ($wpdb->update($t['bookings'], $update, array('id' => $id)) === false) {
+            return new WP_Error('pm3_booking_update_failed', 'Perubahan pesanan gagal disimpan. Silakan coba lagi.', array('status' => 500));
+        }
         PM3_Database::log_activity('booking_updated', 'booking', $existing['booking_code'], $update);
 
         return rest_ensure_response(array('ok' => true, 'data' => array('id' => $id, 'status' => isset($update['status']) ? $update['status'] : $existing['status'])));
@@ -889,7 +985,9 @@ class PM3_REST_API {
             $update['admin_notes'] = sanitize_textarea_field($req->get_param('admin_notes'));
         }
 
-        $wpdb->update($t['trade_ins'], $update, array('id' => $id));
+        if ($wpdb->update($t['trade_ins'], $update, array('id' => $id)) === false) {
+            return new WP_Error('pm3_tradein_update_failed', 'Perubahan trade-in gagal disimpan. Silakan coba lagi.', array('status' => 500));
+        }
         PM3_Database::log_activity('tradein_updated', 'trade_in', $existing['tradein_code'], $update);
         return rest_ensure_response(array('ok' => true, 'data' => array('id' => $id)));
     }
@@ -1542,7 +1640,9 @@ class PM3_REST_API {
             return new WP_Error('pm3_not_found', 'Unit motor tidak ditemukan.', array('status' => 404));
         }
         // Soft archive preserves historical booking references!
-        $wpdb->update($t['motors'], array('archived' => 1, 'visible' => 0), array('id' => $id));
+        if ($wpdb->update($t['motors'], array('archived' => 1, 'visible' => 0), array('id' => $id)) === false) {
+            return new WP_Error('pm3_motor_archive_failed', 'Motor gagal diarsipkan. Silakan coba lagi.', array('status' => 500));
+        }
         PM3_Database::log_activity('motor_archived', 'motor', $existing['slug'], array('name' => $existing['name']));
         return rest_ensure_response(array('ok' => true, 'data' => array('id' => $id, 'archived' => true)));
     }
@@ -1605,15 +1705,27 @@ class PM3_REST_API {
         if (!$title) {
             return new WP_Error('pm3_invalid_promo', 'Judul promo wajib diisi.', array('status' => 400));
         }
-        $wpdb->insert($t['promotions'], array(
+        $valid_from = sanitize_text_field($req->get_param('valid_from') ?: current_time('Y-m-d'));
+        $valid_until = sanitize_text_field($req->get_param('valid_until') ?: wp_date('Y-12-31'));
+        $valid_date = function ($value) {
+            $date = DateTime::createFromFormat('!Y-m-d', $value);
+            return $date && $date->format('Y-m-d') === $value;
+        };
+        if (!$valid_date($valid_from) || !$valid_date($valid_until) || $valid_from > $valid_until) {
+            return new WP_Error('pm3_invalid_promo_dates', 'Tanggal promo tidak valid atau urutannya terbalik.', array('status' => 400));
+        }
+        $saved = $wpdb->insert($t['promotions'], array(
             'title'                => $title,
             'description'          => sanitize_textarea_field($req->get_param('description')),
             'badge'                => sanitize_text_field($req->get_param('badge') ?: 'PROMO'),
-            'valid_from'           => sanitize_text_field($req->get_param('valid_from') ?: current_time('Y-m-d')),
-            'valid_until'          => sanitize_text_field($req->get_param('valid_until') ?: wp_date('Y-12-31')),
+            'valid_from'           => $valid_from,
+            'valid_until'          => $valid_until,
             'applicable_motor_ids' => 'ALL',
             'active'               => 1,
         ));
+        if ($saved === false || (int) $wpdb->insert_id < 1) {
+            return new WP_Error('pm3_promo_save_failed', 'Promo gagal disimpan. Silakan coba lagi.', array('status' => 500));
+        }
         PM3_Database::log_activity('promotion_created', 'promotion', (string) $wpdb->insert_id, array('title' => $title));
         return new WP_REST_Response(array('ok' => true, 'data' => array('id' => (int) $wpdb->insert_id)), 201);
     }
@@ -1622,15 +1734,44 @@ class PM3_REST_API {
         global $wpdb;
         $t = PM3_Database::tables();
         $id = (int) $req['id'];
+        $existing = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$t['promotions']} WHERE id = %d", $id), ARRAY_A);
+        if (!$existing) {
+            return new WP_Error('pm3_promo_not_found', 'Promo tidak ditemukan.', array('status' => 404));
+        }
         $update = array();
         if ($req->get_param('active') !== null) {
             $update['active'] = $req->get_param('active') ? 1 : 0;
         }
         if ($req->get_param('title') !== null) {
-            $update['title'] = sanitize_text_field($req->get_param('title'));
+            $title = sanitize_text_field($req->get_param('title'));
+            if (!$title) {
+                return new WP_Error('pm3_invalid_promo', 'Judul promo wajib diisi.', array('status' => 400));
+            }
+            $update['title'] = $title;
+        }
+        if ($req->get_param('badge') !== null) {
+            $update['badge'] = sanitize_text_field($req->get_param('badge'));
+        }
+        if ($req->get_param('description') !== null) {
+            $update['description'] = sanitize_textarea_field($req->get_param('description'));
+        }
+        $valid_from = $req->get_param('valid_from') !== null ? sanitize_text_field($req->get_param('valid_from')) : $existing['valid_from'];
+        $valid_until = $req->get_param('valid_until') !== null ? sanitize_text_field($req->get_param('valid_until')) : $existing['valid_until'];
+        if ($req->get_param('valid_from') !== null || $req->get_param('valid_until') !== null) {
+            $valid_date = function ($value) {
+                $date = DateTime::createFromFormat('!Y-m-d', $value);
+                return $date && $date->format('Y-m-d') === $value;
+            };
+            if (!$valid_date($valid_from) || !$valid_date($valid_until) || $valid_from > $valid_until) {
+                return new WP_Error('pm3_invalid_promo_dates', 'Tanggal promo tidak valid atau urutannya terbalik.', array('status' => 400));
+            }
+            $update['valid_from'] = $valid_from;
+            $update['valid_until'] = $valid_until;
         }
         if (!empty($update)) {
-            $wpdb->update($t['promotions'], $update, array('id' => $id));
+            if ($wpdb->update($t['promotions'], $update, array('id' => $id)) === false) {
+                return new WP_Error('pm3_promo_update_failed', 'Perubahan promo gagal disimpan. Silakan coba lagi.', array('status' => 500));
+            }
             PM3_Database::log_activity('promotion_updated', 'promotion', (string) $id, $update);
         }
         return rest_ensure_response(array('ok' => true, 'data' => array('id' => $id)));
@@ -1641,6 +1782,15 @@ class PM3_REST_API {
         $t = PM3_Database::tables();
         $from = sanitize_text_field($req->get_param('from'));
         $to   = sanitize_text_field($req->get_param('to'));
+
+        $valid_date = function ($value) {
+            if ($value === '') return true;
+            $date = DateTime::createFromFormat('!Y-m-d', $value);
+            return $date && $date->format('Y-m-d') === $value;
+        };
+        if (!$valid_date($from) || !$valid_date($to) || ($from && $to && $from > $to)) {
+            return new WP_Error('pm3_invalid_report_dates', 'Rentang tanggal laporan tidak valid.', array('status' => 400));
+        }
 
         $where = array('1=1');
         $args = array();
@@ -1666,7 +1816,18 @@ class PM3_REST_API {
             ? $wpdb->get_results($wpdb->prepare("SELECT motor_name, COUNT(*) AS cnt FROM {$t['bookings']} b WHERE {$wsql} GROUP BY motor_name ORDER BY cnt DESC LIMIT 5", $args), ARRAY_A)
             : $wpdb->get_results("SELECT motor_name, COUNT(*) AS cnt FROM {$t['bookings']} b GROUP BY motor_name ORDER BY cnt DESC LIMIT 5", ARRAY_A);
 
-        $monthly = $wpdb->get_results("SELECT DATE_FORMAT(created_at, '%Y-%m') AS ym, COUNT(*) AS total, SUM(CASE WHEN payment_method = 'kredit' THEN 1 ELSE 0 END) AS credit FROM {$t['bookings']} GROUP BY ym ORDER BY ym ASC LIMIT 12", ARRAY_A);
+        $monthly_where = array('1=1');
+        $monthly_args = array();
+        if ($from) {
+            $monthly_where[] = 'DATE(created_at) >= %s';
+            $monthly_args[] = $from;
+        }
+        if ($to) {
+            $monthly_where[] = 'DATE(created_at) <= %s';
+            $monthly_args[] = $to;
+        }
+        $monthly_sql = "SELECT DATE_FORMAT(created_at, '%Y-%m') AS ym, COUNT(*) AS total, SUM(CASE WHEN payment_method = 'kredit' THEN 1 ELSE 0 END) AS credit FROM {$t['bookings']} WHERE " . implode(' AND ', $monthly_where) . ' GROUP BY ym ORDER BY ym ASC LIMIT 12';
+        $monthly = $monthly_args ? $wpdb->get_results($wpdb->prepare($monthly_sql, $monthly_args), ARRAY_A) : $wpdb->get_results($monthly_sql, ARRAY_A);
 
         return rest_ensure_response(array(
             'ok'   => true,
@@ -1679,14 +1840,32 @@ class PM3_REST_API {
         ));
     }
 
-    public static function export_admin_reports_csv() {
+    public static function export_admin_reports_csv($req) {
         global $wpdb;
         $t = PM3_Database::tables();
-        $rows = $wpdb->get_results(
-            "SELECT b.booking_code, b.created_at, c.name, c.phone, c.area, b.motor_name, b.color_name, b.payment_method, b.leasing_name, b.dp_amount, b.tenor, b.monthly_installment, b.status
-             FROM {$t['bookings']} b INNER JOIN {$t['customers']} c ON c.id = b.customer_id ORDER BY b.id DESC",
-            ARRAY_A
-        );
+        $from = sanitize_text_field($req->get_param('from'));
+        $to = sanitize_text_field($req->get_param('to'));
+        $valid_date = function ($value) {
+            if ($value === '') return true;
+            $date = DateTime::createFromFormat('!Y-m-d', $value);
+            return $date && $date->format('Y-m-d') === $value;
+        };
+        if (!$valid_date($from) || !$valid_date($to) || ($from && $to && $from > $to)) {
+            return new WP_Error('pm3_invalid_report_dates', 'Rentang tanggal ekspor tidak valid.', array('status' => 400));
+        }
+        $where = array('1=1');
+        $args = array();
+        if ($from) {
+            $where[] = 'DATE(b.created_at) >= %s';
+            $args[] = $from;
+        }
+        if ($to) {
+            $where[] = 'DATE(b.created_at) <= %s';
+            $args[] = $to;
+        }
+        $sql = "SELECT b.booking_code, b.created_at, c.name, c.phone, c.area, b.motor_name, b.color_name, b.payment_method, b.leasing_name, b.dp_amount, b.tenor, b.monthly_installment, b.status
+                FROM {$t['bookings']} b INNER JOIN {$t['customers']} c ON c.id = b.customer_id WHERE " . implode(' AND ', $where) . ' ORDER BY b.id DESC';
+        $rows = $wpdb->get_results($args ? $wpdb->prepare($sql, $args) : $sql, ARRAY_A);
 
         $lines = array('Kode,Tanggal,Pelanggan,WhatsApp,Wilayah,Motor,Warna,Metode,Leasing,DP,Tenor,Cicilan,Status');
         foreach ($rows as $r) {
@@ -1741,6 +1920,22 @@ class PM3_REST_API {
         $imported_ti = 0;
         $skipped_ti = 0;
 
+        $has_orders = is_array($orders) && !empty($orders);
+        $has_tradeins = is_array($tradeins) && !empty($tradeins);
+        if ($has_orders || $has_tradeins) {
+            $transaction_tables = array($t['customers']);
+            if ($has_orders) {
+                $transaction_tables[] = $t['bookings'];
+            }
+            if ($has_tradeins) {
+                $transaction_tables[] = $t['trade_ins'];
+            }
+            $transaction = self::begin_atomic_write($transaction_tables);
+            if (is_wp_error($transaction)) {
+                return $transaction;
+            }
+        }
+
         if (is_array($orders)) {
             foreach ($orders as $o) {
                 $code = sanitize_text_field($o['id'] ?? '');
@@ -1755,8 +1950,12 @@ class PM3_REST_API {
                     continue;
                 }
                 $cid = self::upsert_customer($name, $phone, sanitize_text_field($o['area'] ?? 'Cikarang Selatan'), '', true);
+                if (is_wp_error($cid)) {
+                    self::rollback_atomic_write();
+                    return $cid;
+                }
                 $motor = $wpdb->get_row($wpdb->prepare("SELECT id, name FROM {$t['motors']} WHERE slug = %s", sanitize_title($o['motorId'] ?? '')), ARRAY_A);
-                $wpdb->insert($t['bookings'], array(
+                $saved = $wpdb->insert($t['bookings'], array(
                     'booking_code'        => $code,
                     'customer_id'         => $cid,
                     'motor_id'            => $motor ? (int) $motor['id'] : 1,
@@ -1770,6 +1969,10 @@ class PM3_REST_API {
                     'status'              => 'Baru',
                     'status_history_json' => wp_json_encode(array(array('status' => 'Baru', 'at' => current_time('mysql'), 'by' => 'LocalStorage Migration'))),
                 ));
+                if ($saved === false || (int) $wpdb->insert_id < 1) {
+                    self::rollback_atomic_write();
+                    return new WP_Error('pm3_booking_import_failed', 'Impor pesanan gagal disimpan; perubahan impor dibatalkan.', array('status' => 500));
+                }
                 $imported_orders++;
             }
         }
@@ -1787,7 +1990,11 @@ class PM3_REST_API {
                     continue;
                 }
                 $cid = self::upsert_customer(sanitize_text_field($ti['customer'] ?? 'Pelanggan'), $phone, sanitize_text_field($ti['area'] ?? 'Cikarang Selatan'), '', true);
-                $wpdb->insert($t['trade_ins'], array(
+                if (is_wp_error($cid)) {
+                    self::rollback_atomic_write();
+                    return $cid;
+                }
+                $saved = $wpdb->insert($t['trade_ins'], array(
                     'tradein_code'        => $code,
                     'customer_id'         => $cid,
                     'old_motor'           => sanitize_text_field($ti['oldMotor'] ?? 'Honda'),
@@ -1799,7 +2006,18 @@ class PM3_REST_API {
                     'status'              => 'Baru',
                     'status_history_json' => wp_json_encode(array(array('status' => 'Baru', 'at' => current_time('mysql'), 'by' => 'LocalStorage Migration'))),
                 ));
+                if ($saved === false || (int) $wpdb->insert_id < 1) {
+                    self::rollback_atomic_write();
+                    return new WP_Error('pm3_tradein_import_failed', 'Impor trade-in gagal disimpan; perubahan impor dibatalkan.', array('status' => 500));
+                }
                 $imported_ti++;
+            }
+        }
+
+        if ($has_orders || $has_tradeins) {
+            if ($wpdb->query('COMMIT') === false) {
+                self::rollback_atomic_write();
+                return new WP_Error('pm3_import_commit_failed', 'Impor gagal diselesaikan; perubahan impor dibatalkan.', array('status' => 500));
             }
         }
 

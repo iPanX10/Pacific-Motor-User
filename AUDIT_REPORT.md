@@ -1,5 +1,48 @@
 # Pacific Motor 3 — Audit Proyek & Kesiapan Produksi
 
+## Audit Lanjutan — 12 Desember 2026
+
+**Commit yang diaudit:** `2bf7ccc` (`main`, sama dengan `origin/main`). Catatan ini memperbarui status di bawah; bagian audit 11 Desember tetap dipertahankan sebagai baseline historis.
+
+**Status saat ini: NOT READY untuk dinyatakan siap produksi.** Audit lokal menemukan alur publik utama berjalan pada viewport 390 px, tetapi alur tulis transaksi dan dashboard admin belum diuji end-to-end karena tidak ada sesi admin dan tes tulis hanya aman dijalankan pada database disposable.
+
+### Status temuan yang diverifikasi ulang
+
+| ID | Status terbaru | Bukti / batasan |
+|---|---|---|
+| SEC-001 | OPEN — lingkungan produksi belum terverifikasi | Dokumen unggahan masih berada di `uploads/pm3-private` dan bergantung pada aturan web server. Konfigurasi host produksi tidak tersedia; akses file anonim belum dapat diuji. |
+| SEC-002 | FIXED | Endpoint tracking trade-in tidak lagi memilih `plate_number` untuk respons publik. Belum ada record uji aman untuk tes respons tracking valid. |
+| SEC-003 | FIXED, belum E2E | Sel CSV yang diawali karakter pemicu formula dinetralkan. Endpoint kini mengirim payload CSV terstruktur; unduhan langsung oleh admin belum diuji karena tidak ada sesi admin. |
+| SEC-004 | PARTIALLY FIXED | Form publik tidak lagi menimpa profil pelanggan lama. Pesanan masih dapat dikaitkan ke profil berdasarkan nomor telepon tanpa verifikasi kepemilikan/OTP. |
+| BUG-001 | FIXED | Halaman konfirmasi langsung dengan kode palsu menampilkan “Data pemesanan belum tersedia”; browser lokal sudah memverifikasi state ini. |
+| BUG-002 | PARTIALLY FIXED | Booking, trade-in, pesanan manual, dan impor LocalStorage kini memakai transaksi InnoDB dan membatalkan perubahan jika write gagal; unggahan baru dibersihkan saat transaksi publik gagal. Belum diuji end-to-end pada database disposable. |
+| BUG-003 | PARTIALLY FIXED | Helper pelanggan, pembaruan pesanan/trade-in/motor, arsip motor, tambah pesanan, stok, motor baru, dan promo memeriksa kegagalan write. Tombol stok dan visibilitas kini menampilkan pesan gagal. Belum seluruh CRUD admin diuji end-to-end. |
+| QA-001 | FIXED | Tes login kini mengharapkan halaman inline status 200. Tes yang membuat booking/trade-in dilewati secara default dan hanya aktif dengan `PM3_RUN_MUTATION_TESTS=1`. |
+
+### Pengujian pada audit lanjutan
+
+- PHP syntax: 16/16 file lulus; JavaScript/MJS syntax: 6/6 file lulus.
+- API suite aman: 7 lulus, 0 gagal; 2 tes tulis dilewati agar tidak mengubah database lokal.
+- Endpoint publik katalog/promo lulus pemeriksaan, dan endpoint admin tanpa autentikasi mengembalikan 401.
+- Beranda, katalog, detail motor, simulasi kredit, pemesanan, trade-in, cek status, dan konfirmasi diperiksa pada lebar 390 px: tidak ditemukan overflow horizontal atau gambar rusak.
+- Konfirmasi dengan kode pesanan palsu tidak menyatakan sukses.
+- Unduhan CSV, cetak grafik sebagai PDF, login admin, CRUD admin, upload dokumen, booking sukses, dan trade-in sukses belum diuji end-to-end.
+
+### Catatan audit lanjutan
+
+Perbaikan ekspor CSV dan layout grafik cetak, pengelompokan warna motor baru, serta beberapa alur dashboard telah masuk commit `2bf7ccc`. Pemeriksaan grafik memakai media cetak browser dan canvas simulasi; printer fisik dan keluaran PDF aktual belum diuji. Tidak ada layanan produksi yang diakses dalam audit ini.
+
+### Remediasi terkontrol — integritas transaksi dan respons error admin
+
+| ID | File yang diubah | Ringkasan dan alasan teknis | Pengujian | Risiko regresi | Status |
+|---|---|---|---|---|---|
+| BUG-002 | `inc/class-pm3-rest-api.php` | Memeriksa InnoDB sebelum transaksi booking/trade-in publik, pesanan manual, dan impor LocalStorage; menyatukan penyimpanan pelanggan dan transaksi; rollback bila insert/commit gagal; menghapus unggahan baru pada kegagalan transaksi publik. Mencegah baris pelanggan/transaksi yatim. | PHP lint dan API aman; tes tulis tidak dijalankan karena memerlukan database disposable. | Database dengan tabel non-InnoDB atau metadata engine tak terbaca akan menolak transaksi dengan error 503; ini mencegah sukses parsial, tetapi perlu migrasi engine agar fitur dapat dipakai. | PARTIALLY FIXED |
+| BUG-003 | `inc/class-pm3-rest-api.php`, `assets/js/pm3-admin.js` | Callback yang terkait kini mengembalikan error saat write gagal dan tidak menulis log sukses; aksi stok/visibilitas menampilkan toast error serta menonaktifkan tombol selama request. | PHP lint dan pemeriksaan sintaks JavaScript; dashboard admin tidak diuji E2E karena sesi admin tidak tersedia. | Admin kini melihat kegagalan nyata yang sebelumnya mungkin tampak sukses; tindakan dapat dicoba lagi setelah masalah database diperbaiki. | PARTIALLY FIXED |
+
+Tidak ada schema destruktif, perubahan kontrak sukses API, atau layanan eksternal yang digunakan. Temuan privasi file upload SEC-001 tetap terbuka karena konfigurasi web server target belum diverifikasi.
+
+Verifikasi remediasi lokal: lint PHP lulus 16/16 file dan pemeriksaan sintaks JS/MJS lulus untuk seluruh aset yang diperiksa. API suite aman dicoba terhadap `http://pacificmotor3.local`, tetapi 7/7 pemeriksaan gagal karena endpoint tidak dapat dijangkau (`fetch failed`); dua tes mutasi tetap dilewati. Karena itu, hasil API bukan PASS dan perubahan transaksi belum tervalidasi pada WordPress/database.
+
 **Tanggal:** 11 Desember 2026, Asia/Jakarta  
 **Workspace:** C:\Magang\pacific-motor-3-wp  
 **Commit basis:** 991cb73 (main selaras dengan origin/main)  

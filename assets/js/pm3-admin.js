@@ -84,6 +84,7 @@
       motors: [],
       customers: [],
       promotions: [],
+      openingPosterUrl: CFG.openingPosterUrl || '',
       reports: null,
       logs: [],
       selectedBookingId: null,
@@ -532,6 +533,20 @@
         const selM = state.motors.find((m) => m.db_id === state.selectedCmsMotorId) || state.motors[0];
         el.innerHTML = `
           <h1 class="pm3-display" style="font-size:36px;margin-bottom:16px;">CMS KONTEN MOTOR &amp; PROMO</h1>
+          <section class="pm3-card pm3-poster-admin-card" style="margin-bottom:18px;">
+            <div>
+              <span class="pm3-eyebrow">BERANDA WEBSITE</span>
+              <h2 class="pm3-display" style="font-size:24px;margin:4px 0 8px;">POSTER PEMBUKA WEBSITE</h2>
+              <p style="margin:0;color:var(--pm3-text-secondary);font-size:13px;">Ganti poster yang tampil saat pengunjung pertama kali membuka Beranda. File JPG, PNG, atau WebP maksimal 8 MB.</p>
+            </div>
+            <div class="pm3-poster-admin-edit">
+              <img id="cms-opening-poster-preview" class="pm3-poster-admin-preview" src="${esc(state.openingPosterUrl || imgUrl('pm3-opening-poster.png'))}" alt="Pratinjau poster pembuka website" />
+              <form id="cms-opening-poster-form" style="display:grid;gap:10px;align-content:start;">
+                <div class="pm3-field"><label class="pm3-label" for="cms-opening-poster-file">Pilih poster baru</label><input id="cms-opening-poster-file" class="pm3-input" type="file" accept="image/jpeg,image/png,image/webp" required /></div>
+                <button type="submit" class="pm3-btn pm3-btn-primary">Simpan Poster</button>
+              </form>
+            </div>
+          </section>
           <div class="pm3-split-layout">
             <div class="pm3-card" style="display:grid;gap:14px;">
               <h2 class="pm3-display" style="font-size:24px;">EDIT HARGA &amp; DESKRIPSI UNIT</h2>
@@ -561,6 +576,39 @@
           </div>
         `;
         el.querySelector('#cms-pick')?.addEventListener('change', (e) => { state.selectedCmsMotorId = Number(e.target.value); renderBody(); });
+        const posterForm = el.querySelector('#cms-opening-poster-form');
+        const posterFile = el.querySelector('#cms-opening-poster-file');
+        const posterPreview = el.querySelector('#cms-opening-poster-preview');
+        let posterPreviewObjectUrl = '';
+        posterFile?.addEventListener('change', () => {
+          const file = posterFile.files?.[0];
+          if (!file) return;
+          if (posterPreviewObjectUrl) URL.revokeObjectURL(posterPreviewObjectUrl);
+          posterPreviewObjectUrl = URL.createObjectURL(file);
+          posterPreview.src = posterPreviewObjectUrl;
+        });
+        posterForm?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const file = posterFile.files?.[0];
+          if (!file) { showToast('Pilih gambar poster terlebih dahulu.', true); return; }
+          const body = new FormData();
+          body.append('opening_poster', file);
+          const submit = posterForm.querySelector('[type="submit"]');
+          submit.disabled = true;
+          submit.textContent = 'Mengunggah…';
+          try {
+            const result = await api('admin/opening-poster', { method: 'POST', body });
+            state.openingPosterUrl = result.url;
+            CFG.openingPosterUrl = result.url;
+            if (posterPreviewObjectUrl) URL.revokeObjectURL(posterPreviewObjectUrl);
+            showToast('Poster pembuka website berhasil diganti.');
+            renderBody();
+          } catch (err) {
+            showToast(err.message, true);
+            submit.disabled = false;
+            submit.textContent = 'Simpan Poster';
+          }
+        });
         el.querySelector('#cms-motor-form')?.addEventListener('submit', async (e) => {
           e.preventDefault();
           await api(`admin/motors/${selM.db_id}`, { method: 'PATCH', body: { name: el.querySelector('#cms-name').value, otr: Number(el.querySelector('#cms-otr').value), tagline: el.querySelector('#cms-tag').value } });
@@ -760,22 +808,38 @@
           </div>`;
       } else if (state.modal === 'spk' && sel) {
         html = `
-          <div class="pm3-modal-backdrop" data-close-modal="1" role="dialog" aria-modal="true" aria-label="Pratinjau Cetak SPK">
-            <div class="pm3-modal" onclick="event.stopPropagation()">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><h2 class="pm3-display" style="font-size:26px;">PRATINJAU CETAK SPK RESMI</h2><button type="button" class="pm3-page-btn" data-close-modal="1" aria-label="Tutup">✕</button></div>
+          <div class="pm3-modal-backdrop pm3-spk-print-backdrop" data-close-modal="1" role="dialog" aria-modal="true" aria-label="Pratinjau Cetak SPK">
+            <div class="pm3-modal pm3-spk-print-document" onclick="event.stopPropagation()">
+              <div class="pm3-spk-screen-only" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><h2 class="pm3-display" style="font-size:26px;">PRATINJAU CETAK SPK RESMI</h2><button type="button" class="pm3-page-btn" data-close-modal="1" aria-label="Tutup">✕</button></div>
+              <header class="pm3-spk-print-heading">
+                <div><strong>PACIFIC MOTOR 3</strong><span>FORMULIR SURAT PEMESANAN KENDARAAN</span></div>
+                <div class="pm3-spk-print-number"><small>NO. SPK</small><strong>${esc(sel.booking_code)}</strong></div>
+              </header>
               <div class="pm3-card" style="background:var(--pm3-surface-canvas);margin-bottom:16px;font-size:13px;display:grid;gap:6px;">
-                <div class="pm3-mono"><strong>NO. SPK:</strong> ${esc(sel.booking_code)}</div>
-                <div><strong>Pelanggan:</strong> ${esc(sel.customer_name)} (${esc(sel.customer_phone)}) · NIK ${esc(sel.nik_masked || '—')}</div>
-                <div><strong>Unit:</strong> ${esc(sel.motor_name)} — ${esc(sel.color_name)}</div>
-                <div><strong>Pembiayaan:</strong> ${esc(sel.payment_method === 'cash' ? 'Cash / Tunai' : `Kredit · ${sel.leasing_name}`)} · KTP &amp; KK Terverifikasi ✓</div>
+                <h3>DATA PEMESANAN</h3>
+                <div><strong>Nama pelanggan:</strong> ${esc(sel.customer_name)}</div>
+                <div><strong>No. telepon:</strong> ${esc(sel.customer_phone)}</div>
+                <div><strong>NIK:</strong> ${esc(sel.nik_masked || '—')}</div>
+                <div><strong>Unit dan warna:</strong> ${esc(sel.motor_name)} — ${esc(sel.color_name)}</div>
+                <div><strong>Metode pembayaran:</strong> ${esc(sel.payment_method === 'cash' ? 'Cash / Tunai' : `Kredit · ${sel.leasing_name}`)}</div>
+                <div><strong>Verifikasi dokumen:</strong> KTP dan KK terverifikasi</div>
               </div>
-              <div style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-close-modal="1">Tutup</button><button type="button" class="pm3-btn pm3-btn-primary pm3-btn-sm" onclick="window.print()">${ico('printer')} Cetak Sekarang</button></div>
+              <p class="pm3-spk-print-note">Dengan ini pemesan menyatakan data pemesanan di atas telah diperiksa dan sesuai.</p>
+              <div class="pm3-spk-signatures"><div>Pemesan</div><div>Sales Pacific Motor 3</div></div>
+              <div class="pm3-spk-screen-only" style="display:flex;justify-content:flex-end;gap:10px;"><button type="button" class="pm3-btn pm3-btn-outline pm3-btn-sm" data-close-modal="1">Tutup</button><button type="button" class="pm3-btn pm3-btn-primary pm3-btn-sm" data-print-spk>${ico('printer')} Cetak Sekarang</button></div>
             </div>
           </div>`;
       }
 
       slot.innerHTML = html;
       slot.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', () => { state.modal = null; renderModal(); }));
+      slot.querySelector('[data-print-spk]')?.addEventListener('click', () => {
+        const cleanup = () => document.body.classList.remove('pm3-printing-spk');
+        document.body.classList.add('pm3-printing-spk');
+        window.addEventListener('afterprint', cleanup, { once: true });
+        window.print();
+        window.setTimeout(cleanup, 1500);
+      });
       slot.querySelector('#mu-add-color')?.addEventListener('click', () => {
         const rows = slot.querySelector('#mu-color-rows');
         if (rows.querySelectorAll('[data-mu-color-row]').length >= 12) { showToast('Maksimal 12 warna per unit.', true); return; }

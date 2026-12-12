@@ -53,7 +53,7 @@ function pm3_enqueue_assets() {
         'pm3-design-system',
         $theme_uri . '/assets/css/pm3-design-system.css',
         array('pm3-google-fonts'),
-        PM3_VERSION
+        filemtime(get_template_directory() . '/assets/css/pm3-design-system.css') ?: PM3_VERSION
     );
 
     if (!$is_admin_page && !is_admin()) {
@@ -67,6 +67,15 @@ function pm3_enqueue_assets() {
     }
 
     $can_load_admin_dashboard = $is_admin_page && PM3_Security::can_manage_showroom();
+    if ($is_admin_page && !$can_load_admin_dashboard) {
+        wp_enqueue_script(
+            'pm3-login',
+            $theme_uri . '/assets/js/pm3-login.js',
+            array(),
+            filemtime(get_template_directory() . '/assets/js/pm3-login.js') ?: PM3_VERSION,
+            true
+        );
+    }
     if (!$is_admin_page || $can_load_admin_dashboard) {
         wp_enqueue_script(
             'pm3-lucide',
@@ -78,11 +87,14 @@ function pm3_enqueue_assets() {
     }
 
     $user = wp_get_current_user();
+    $opening_poster = get_option('pm3_opening_poster', array());
+    $opening_poster_url = is_array($opening_poster) ? esc_url_raw($opening_poster['url'] ?? '') : '';
     $base_cfg = array(
         'themeUrl' => $theme_uri,
         'homeUrl'  => trailingslashit(home_url('/')),
         'restUrl'  => esc_url_raw(rest_url('pm3/v1/')),
         'nonce'    => wp_create_nonce('wp_rest'),
+        'openingPosterUrl' => $opening_poster_url ?: $theme_uri . '/assets/images/pm3-opening-poster.png',
         'mode'     => 'wordpress',
         'version'  => PM3_VERSION,
     );
@@ -100,7 +112,7 @@ function pm3_enqueue_assets() {
             'pm3-admin',
             $theme_uri . '/assets/js/pm3-admin.js',
             array('pm3-lucide', 'pm3-chartjs'),
-            PM3_VERSION,
+            filemtime(get_template_directory() . '/assets/js/pm3-admin.js') ?: PM3_VERSION,
             true
         );
 
@@ -127,7 +139,7 @@ function pm3_enqueue_assets() {
             'pm3-public',
             $theme_uri . '/assets/js/pm3-public.js',
             $deps,
-            PM3_VERSION,
+            filemtime(get_template_directory() . '/assets/js/pm3-public.js') ?: PM3_VERSION,
             true
         );
         wp_localize_script('pm3-public', 'PM3_CONFIG', $base_cfg);

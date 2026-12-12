@@ -854,6 +854,21 @@ a { color: inherit; text-decoration: none; }
   border-radius: 7px;
 }
 #pm3-admin-loginform input:focus { outline: 2px solid #fb7185; outline-offset: 2px; }
+#pm3-admin-loginform .pm3-login-password-field { position: relative; display: block; }
+#pm3-admin-loginform .pm3-login-password-field input[type="password"],
+#pm3-admin-loginform .pm3-login-password-field input[type="text"] { padding-right: 48px; }
+#pm3-admin-loginform .pm3-login-password-toggle {
+  position: absolute; top: 50%; right: 8px; display: grid; width: 34px; height: 34px;
+  place-items: center; padding: 0; color: #aab2bf; background: transparent; border: 0;
+  border-radius: 5px; transform: translateY(-50%); cursor: pointer;
+}
+#pm3-admin-loginform .pm3-login-password-toggle:hover { color: #fff; background: rgba(255,255,255,.08); }
+#pm3-admin-loginform .pm3-login-password-toggle:focus-visible { outline: 2px solid #fb7185; outline-offset: 2px; }
+#pm3-admin-loginform .pm3-login-password-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#pm3-root .pm3-order-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--pm3-text-muted); font-size: 11px; letter-spacing: .04em; }
+#pm3-root .pm3-order-breadcrumb a { color: var(--pm3-text-secondary); text-decoration: none; text-underline-offset: 3px; transition: color .15s ease; }
+#pm3-root .pm3-order-breadcrumb a:hover { color: var(--pm3-brand-red); text-decoration: underline; }
+#pm3-root .pm3-order-breadcrumb a:focus-visible { outline: 2px solid var(--pm3-brand-red); outline-offset: 3px; border-radius: 2px; }
 #pm3-admin-loginform .login-remember { display: none; }
 #pm3-admin-loginform .login-submit { margin: 22px 0 0; }
 #pm3-admin-loginform input[type="submit"] {
@@ -890,8 +905,10 @@ a { color: inherit; text-decoration: none; }
 .pm3-admin-nav {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
+  min-width: 0;
+  overflow: visible;
 }
 
 .pm3-admin-nav-btn {
@@ -915,6 +932,26 @@ a { color: inherit; text-decoration: none; }
   color: #FFFFFF;
   border-color: var(--pm3-brand-red);
   font-weight: 600;
+}
+
+/* Keep every dashboard tab visible when the desktop header gets crowded. */
+@media (min-width: 1025px) and (max-width: 1399px) {
+  .pm3-admin-topbar-inner {
+    position: relative;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    padding-top: 12px;
+    padding-bottom: 10px;
+  }
+  .pm3-admin-topbar-inner > div:first-child { display: contents !important; }
+  .pm3-admin-topbar-inner > div:first-child .pm3-brand { margin-right: auto; }
+  .pm3-admin-nav {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    overflow: visible;
+    padding-top: 10px;
+  }
+  .pm3-admin-topbar-actions { position: absolute; top: 12px; right: 0; }
 }
 
 .pm3-nav-count {
@@ -1065,6 +1102,11 @@ a { color: inherit; text-decoration: none; }
   right: 0;
   background: linear-gradient(180deg, rgba(11, 13, 18, 0.78) 0%, rgba(11, 13, 18, 0.0) 100%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+@media (min-width: 769px) {
+  .pm3-header-overlay {
+    background: linear-gradient(180deg, rgba(11, 13, 18, .94) 0%, rgba(11, 13, 18, .78) 42%, rgba(11, 13, 18, .3) 78%, rgba(11, 13, 18, 0) 100%);
+  }
 }
 body.admin-bar .pm3-header-overlay { top: 32px; }
 @media (max-width: 782px) {
@@ -1309,13 +1351,82 @@ body.admin-bar .pm3-header-overlay { top: 32px; }
 .pm3-stagger-card img { width: 100%; height: 100%; object-fit: cover; }
 .pm3-stagger-overlay {
   position: absolute;
+  z-index: 1;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(11,13,18,0.88) 100%);
+  background: linear-gradient(180deg, rgba(11,13,18,0) 0%, rgba(11,13,18,0) 42%, rgba(11,13,18,.94) 68%, #0b0d12 100%);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   padding: 14px;
   color: #FFFFFF;
+}
+.pm3-stagger-overlay::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: auto 0 0;
+  height: 20%;
+  min-height: 84px;
+  background: linear-gradient(180deg, rgba(11,13,18,.97) 0%, #0b0d12 24%);
+  pointer-events: none;
+}
+.pm3-stagger-overlay > * { position: relative; z-index: 1; }
+.pm3-stagger-overlay strong { line-height: 1.25; }
+
+/* One-time public opening promo poster */
+.pm3-opening-poster {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: clamp(12px, 3vw, 30px);
+  background: rgba(7, 9, 13, .88);
+  opacity: 0;
+  animation: pm3-opening-poster-in .24s ease-out forwards;
+  transition: opacity .26s ease, visibility .26s ease;
+}
+.pm3-opening-poster.is-hiding { opacity: 0; visibility: hidden; }
+.pm3-opening-poster-panel { display: grid; justify-items: center; gap: 14px; width: min(100%, 980px); margin: auto; }
+.pm3-opening-poster-image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100vh - 120px);
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 20px 80px rgba(0,0,0,.48);
+}
+.pm3-opening-poster-continue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 24px;
+  color: #fff;
+  background: #e11d48;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 7px;
+  font: 700 14px var(--pm3-font-sans);
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(0,0,0,.25);
+}
+.pm3-opening-poster-continue:hover { background: #be123c; }
+.pm3-opening-poster-continue:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@keyframes pm3-opening-poster-in { to { opacity: 1; } }
+@media (max-width: 600px) {
+  .pm3-opening-poster { padding: 12px; }
+  .pm3-opening-poster-panel { gap: 12px; }
+  .pm3-opening-poster-image { max-height: calc(100vh - 92px); border-radius: 5px; }
+  .pm3-opening-poster-continue { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm3-opening-poster { animation: none; opacity: 1; }
+  .pm3-opening-poster, .pm3-opening-poster.is-hiding { transition: none; }
 }
 
 /* AHASS 60/40 Split Banner */
@@ -1352,6 +1463,9 @@ body.admin-bar .pm3-header-overlay { top: 32px; }
 .pm3-admin-topbar .pm3-btn { white-space: nowrap; }
 .pm3-admin-nav { scrollbar-width: none; }
 .pm3-admin-nav::-webkit-scrollbar { display: none; }
+.pm3-poster-admin-card { display: grid; gap: 16px; }
+.pm3-poster-admin-edit { display: grid; grid-template-columns: minmax(220px, 380px) minmax(240px, 1fr); align-items: center; gap: 20px; }
+.pm3-poster-admin-preview { display: block; width: 100%; max-height: 260px; aspect-ratio: 1.48; object-fit: contain; border: 1px solid var(--pm3-border-subtle); border-radius: 8px; background: #111315; }
 
 @media (max-width: 1100px) {
   .pm3-services-grid, .pm3-sim-shell, .pm3-ahass-split { grid-template-columns: 1fr; }
@@ -1363,6 +1477,8 @@ body.admin-bar .pm3-header-overlay { top: 32px; }
   .pm3-tenor-grid { grid-template-columns: repeat(2, 1fr); }
   .pm3-ahass-subgrid { grid-template-columns: 1fr; }
   .pm3-stagger-grid { grid-template-columns: 1fr; }
+  .pm3-poster-admin-edit { grid-template-columns: 1fr; }
+  .pm3-poster-admin-preview { max-height: 220px; }
 }
 
 
@@ -1466,9 +1582,41 @@ body.admin-bar .pm3-header { top: 32px; }
 
 /* Print Stylesheet for SPK & Laporan */
 @media print {
+  @page { size: A4 portrait; margin: 14mm; }
   .pm3-admin-topbar, .pm3-header, .pm3-footer, .pm3-btn, .pm3-toast, .pm3-compare-bar, #wpadminbar { display: none !important; }
   body { background: #FFFFFF !important; color: #000000 !important; }
   .pm3-card, .pm3-table-wrap { box-shadow: none !important; border: 1px solid #CCCCCC !important; }
+}
+
+@media print {
+  body.pm3-printing-spk { min-width: 0 !important; background: #fff !important; color: #171717 !important; }
+  body.pm3-printing-spk * { visibility: hidden !important; }
+  body.pm3-printing-spk .pm3-spk-print-backdrop,
+  body.pm3-printing-spk .pm3-spk-print-document,
+  body.pm3-printing-spk .pm3-spk-print-document * { visibility: visible !important; }
+  body.pm3-printing-spk .pm3-spk-print-backdrop {
+    position: static !important; inset: auto !important; display: block !important; overflow: visible !important;
+    width: 100% !important; height: auto !important; padding: 0 !important; background: #fff !important;
+  }
+  body.pm3-printing-spk .pm3-spk-print-document {
+    position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; max-width: none !important;
+    max-height: none !important; overflow: visible !important; padding: 0 !important; margin: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: #fff !important; color: #171717 !important;
+    box-shadow: none !important; transform: none !important;
+  }
+  body.pm3-printing-spk .pm3-spk-screen-only { display: none !important; }
+  body.pm3-printing-spk .pm3-spk-print-heading { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 16px; margin-bottom: 24px; border-bottom: 2px solid #c8102e; }
+  body.pm3-printing-spk .pm3-spk-print-heading > div:first-child { display: grid; gap: 4px; }
+  body.pm3-printing-spk .pm3-spk-print-heading > div:first-child strong { font-size: 20px; letter-spacing: .04em; }
+  body.pm3-printing-spk .pm3-spk-print-heading > div:first-child span { font-size: 11px; letter-spacing: .08em; }
+  body.pm3-printing-spk .pm3-spk-print-number { display: grid; gap: 4px; text-align: right; }
+  body.pm3-printing-spk .pm3-spk-print-number small { color: #666; font-size: 10px; }
+  body.pm3-printing-spk .pm3-spk-print-number strong { font-family: monospace; font-size: 15px; }
+  body.pm3-printing-spk .pm3-spk-print-document .pm3-card { display: grid !important; gap: 10px !important; padding: 18px !important; margin: 0 0 20px !important; border: 1px solid #bbb !important; background: #fff !important; color: #171717 !important; }
+  body.pm3-printing-spk .pm3-spk-print-document .pm3-card h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: .06em; }
+  body.pm3-printing-spk .pm3-spk-print-note { margin: 0; font-size: 12px; }
+  body.pm3-printing-spk .pm3-spk-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 54px; text-align: center; font-size: 12px; }
+  body.pm3-printing-spk .pm3-spk-signatures > div { min-height: 72px; padding-top: 54px; border-top: 1px solid #777; }
 }
 
 /* Use the product photo as the mobile banner background behind its copy. */

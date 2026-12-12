@@ -31,6 +31,50 @@
     if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
   };
 
+  function showOpeningPoster() {
+    const storageKey = 'pm3-opening-poster-dismissed';
+    try {
+      if (window.sessionStorage.getItem(storageKey) === '1') return;
+    } catch (_) {}
+
+    const overlay = document.createElement('div');
+    overlay.className = 'pm3-opening-poster';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Poster promo motor Honda');
+    overlay.setAttribute('tabindex', '-1');
+    overlay.innerHTML = `
+      <div class="pm3-opening-poster-panel">
+        <img class="pm3-opening-poster-image" src="${esc(imgUrl(CFG.openingPosterUrl || 'pm3-opening-poster.png'))}" alt="Poster promo motor Honda Pacific Motor 3" fetchpriority="high" />
+        <button class="pm3-opening-poster-continue" type="button">Lanjutkan ke Website <span aria-hidden="true">→</span></button>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    let dismissed = false;
+    let timer = null;
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      try { window.sessionStorage.setItem(storageKey, '1'); } catch (_) {}
+      window.clearTimeout(timer);
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      overlay.classList.add('is-hiding');
+      window.setTimeout(() => overlay.remove(), 260);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') dismiss();
+    };
+
+    overlay.querySelector('.pm3-opening-poster-continue').addEventListener('click', dismiss);
+    document.addEventListener('keydown', onKeyDown);
+    timer = window.setTimeout(dismiss, 5000);
+    overlay.querySelector('.pm3-opening-poster-continue').focus({ preventScroll: true });
+  }
+
   const pageHref = (slug, query = '') => {
     const base = slug === 'home' ? CFG.homeUrl : `${CFG.homeUrl.replace(/\/$/, '')}/${slug}/`;
     return query ? `${base}?${query}` : base;
@@ -1134,7 +1178,12 @@
     root.innerHTML = `
       <section class="pm3-section" style="padding-top:32px;">
         <div class="pm3-container">
-          <div class="pm3-mono" style="font-size:11px;color:var(--pm3-text-muted);margin-bottom:6px;">BERANDA / KATALOG / ${esc(motor.name)} / PEMESANAN</div>
+          <nav class="pm3-order-breadcrumb pm3-mono" aria-label="Breadcrumb">
+            <a href="${pageHref('home')}">BERANDA</a><span aria-hidden="true">/</span>
+            <a href="${pageHref('katalog')}">KATALOG</a><span aria-hidden="true">/</span>
+            <a href="${pageHref('detail-motor', 'unit=' + encodeURIComponent(motor.id))}">${esc(motor.name)}</a><span aria-hidden="true">/</span>
+            <span aria-current="page">PEMESANAN</span>
+          </nav>
           <h1 class="pm3-display" style="font-size:44px;margin-bottom:6px;">FORMULIR PEMESANAN MOTOR HONDA</h1>
           <p style="margin:0 0 24px;color:var(--pm3-text-secondary);">Tanpa pembayaran online sekarang. Data dikirim terenkripsi ke sistem showroom resmi Pacific Motor 3.</p>
           <form id="pm3-order-form" class="pm3-split-layout" novalidate>
@@ -1482,6 +1531,7 @@
     if (!root) return;
     const params = new URLSearchParams(window.location.search);
     const page = root.dataset.page || params.get('page') || 'home';
+    if (page === 'home') showOpeningPoster();
 
     if (page === 'konfirmasi') { renderKonfirmasi(root, params); return; }
     if (page === 'cek-status') { renderCekStatus(root, params); return; }

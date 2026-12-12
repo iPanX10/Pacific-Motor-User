@@ -154,6 +154,19 @@ class PM3_REST_API {
             'permission_callback' => $admin_perm,
         ));
 
+        register_rest_route(self::NS, '/admin/opening-poster', array(
+            array(
+                'methods'             => 'GET',
+                'callback'            => array(__CLASS__, 'get_admin_opening_poster'),
+                'permission_callback' => $admin_perm,
+            ),
+            array(
+                'methods'             => 'POST',
+                'callback'            => array(__CLASS__, 'update_admin_opening_poster'),
+                'permission_callback' => $admin_perm,
+            ),
+        ));
+
         register_rest_route(self::NS, '/admin/reports', array(
             'methods'             => 'GET',
             'callback'            => array(__CLASS__, 'get_admin_reports'),
@@ -938,6 +951,40 @@ class PM3_REST_API {
             return new WP_Error('pm3_motor_image_url', 'WordPress gagal membuat URL gambar.', array('status' => 500));
         }
         return array('id' => (int) $attachment_id, 'url' => esc_url_raw($url));
+    }
+
+    public static function get_admin_opening_poster() {
+        $poster = get_option('pm3_opening_poster', array());
+        $url = is_array($poster) ? esc_url_raw($poster['url'] ?? '') : '';
+        if (!$url) {
+            $url = get_template_directory_uri() . '/assets/images/pm3-opening-poster.png';
+        }
+        return rest_ensure_response(array('ok' => true, 'data' => array('url' => esc_url_raw($url))));
+    }
+
+    public static function update_admin_opening_poster($req) {
+        $files = $req->get_file_params();
+        if (empty($files['opening_poster'])) {
+            return new WP_Error('pm3_opening_poster_required', 'Pilih gambar poster terlebih dahulu.', array('status' => 400));
+        }
+
+        $attachment = self::create_motor_attachment($files['opening_poster'], 'Poster Pembuka Website');
+        if (is_wp_error($attachment)) {
+            return $attachment;
+        }
+        if (empty($attachment['id']) || empty($attachment['url'])) {
+            return new WP_Error('pm3_opening_poster_upload', 'Poster gagal diunggah ke Media Library.', array('status' => 500));
+        }
+
+        $stored = array('id' => (int) $attachment['id'], 'url' => esc_url_raw($attachment['url']));
+        if (!update_option('pm3_opening_poster', $stored, false)) {
+            wp_delete_attachment((int) $attachment['id'], true);
+            return new WP_Error('pm3_opening_poster_save', 'Poster berhasil diunggah, tetapi pengaturannya gagal disimpan.', array('status' => 500));
+        }
+
+        PM3_Database::log_activity('opening_poster_updated', 'site', 'opening_poster', array('attachment_id' => (int) $attachment['id']));
+
+        return rest_ensure_response(array('ok' => true, 'data' => array('url' => $stored['url'])));
     }
 
     public static function create_admin_motor($req) {

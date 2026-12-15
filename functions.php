@@ -9,11 +9,13 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('PM3_VERSION', '3.2.6');
+define('PM3_VERSION', '3.3.1');
 
 require_once get_template_directory() . '/inc/class-pm3-database.php';
 require_once get_template_directory() . '/inc/class-pm3-security.php';
 require_once get_template_directory() . '/inc/class-pm3-rest-api.php';
+require_once get_template_directory() . '/inc/class-pm3-seo.php';
+PM3_SEO::init();
 
 function pm3_theme_setup() {
     add_theme_support('title-tag');
@@ -94,7 +96,7 @@ function pm3_enqueue_assets() {
         'homeUrl'  => trailingslashit(home_url('/')),
         'restUrl'  => esc_url_raw(rest_url('pm3/v1/')),
         'nonce'    => wp_create_nonce('wp_rest'),
-        'openingPosterUrl' => $opening_poster_url ?: $theme_uri . '/assets/images/pm3-opening-poster.png',
+        'openingPosterUrl' => $opening_poster_url ?: $theme_uri . '/assets/images/pm3-opening-poster.webp',
         'mode'     => 'wordpress',
         'version'  => PM3_VERSION,
     );

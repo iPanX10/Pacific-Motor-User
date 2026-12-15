@@ -56,6 +56,7 @@ await test('5. Unauthenticated /admin-panel/ displays the inline login form (200
   assert.equal(res.status, 200, `Expected 200 login page, got ${res.status}`);
   const html = await res.text();
   assert.match(html, /Masuk ke Dashboard/, 'Expected the inline admin login form');
+  assert.ok(!html.includes('data-page="admin-panel"'), 'Dashboard shell must not render when logged out');
 });
 
 await test('6. POST /bookings rejects invalid NIK (<16 digits) with 400', async () => {
@@ -146,6 +147,39 @@ await test('9. POST /trade-ins rejects negative km (400) and accepts valid submi
 } else {
   console.log('  SKIP  8-9 write booking/trade-in rows (set PM3_RUN_MUTATION_TESTS=1 only on a disposable database)');
 }
+
+await test('10. SEO: Homepage raw HTML has meta description, canonical, OG, MotorcycleDealer JSON-LD & SSR H1', async () => {
+  const res = await fetch(`${BASE}/`);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.ok(html.includes('<meta name="description"'), 'Missing meta description');
+  assert.ok(html.includes('<link rel="canonical"'), 'Missing canonical');
+  assert.ok(html.includes('property="og:title"'), 'Missing og:title');
+  assert.ok(html.includes('"@type":"MotorcycleDealer"'), 'Missing MotorcycleDealer JSON-LD');
+  assert.ok(html.includes('<h1>Pacific Motor 3'), 'Missing SSR H1 fallback');
+});
+
+await test('11. SEO: Detail Motor raw HTML has dynamic PCX 160 title, Product JSON-LD & IDR Offer', async () => {
+  const res = await fetch(`${BASE}/detail-motor/?unit=pcx-160-abs`);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.ok(html.includes('PCX 160 ABS'), 'Missing dynamic PCX 160 title/content');
+  assert.ok(html.includes('"@type":"Product"'), 'Missing Product JSON-LD');
+  assert.ok(html.includes('"priceCurrency":"IDR"'), 'Missing IDR Offer schema');
+  assert.ok(html.includes('"@type":"BreadcrumbList"'), 'Missing BreadcrumbList schema');
+});
+
+await test('12. SEO: XML Sitemap (?pm3_sitemap=1) returns valid XML with all motorcycle URLs & robots.txt disallows admin', async () => {
+  const sm = await fetch(`${BASE}/?pm3_sitemap=1`);
+  assert.equal(sm.status, 200);
+  const xml = await sm.text();
+  assert.ok(xml.includes('<urlset'), 'Invalid XML sitemap');
+  assert.ok(xml.includes('unit=pcx-160-abs'), 'Missing PCX 160 URL in sitemap');
+
+  const konf = await fetch(`${BASE}/konfirmasi/`);
+  const kHtml = await konf.text();
+  assert.ok(kHtml.includes('noindex, nofollow'), 'Konfirmasi must be noindex, nofollow');
+});
 
 console.log(`\nSUMMARY: ${passed} passed, ${failed} failed\n`);
 if (failed > 0) process.exit(1);

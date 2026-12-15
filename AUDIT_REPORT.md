@@ -2,17 +2,17 @@
 
 ## Audit Lanjutan — 12 Desember 2026
 
-**Commit yang diaudit:** `2bf7ccc` (`main`, sama dengan `origin/main`). Catatan ini memperbarui status di bawah; bagian audit 11 Desember tetap dipertahankan sebagai baseline historis.
+**Commit yang diaudit:** `7504296` (`main`, selaras dengan `origin/main`). Bagian audit 11 Desember tetap dipertahankan sebagai baseline historis.
 
-**Status saat ini: NOT READY untuk dinyatakan siap produksi.** Audit lokal menemukan alur publik utama berjalan pada viewport 390 px, tetapi alur tulis transaksi dan dashboard admin belum diuji end-to-end karena tidak ada sesi admin dan tes tulis hanya aman dijalankan pada database disposable.
+**Status saat ini: NOT READY untuk dinyatakan siap produksi.** WordPress LocalWP aktif pada `http://localhost:10005`. Halaman publik dan seluruh model detail dapat dibuka, dan dashboard admin dapat dibaca dalam sesi yang sudah login. Alur tulis sukses setelah perubahan transaksi terakhir belum diuji pada database disposable; akses langsung unggahan privat juga belum terbukti aman pada server produksi.
 
 ### Status temuan yang diverifikasi ulang
 
 | ID | Status terbaru | Bukti / batasan |
 |---|---|---|
-| SEC-001 | OPEN — lingkungan produksi belum terverifikasi | Dokumen unggahan masih berada di `uploads/pm3-private` dan bergantung pada aturan web server. Konfigurasi host produksi tidak tersedia; akses file anonim belum dapat diuji. |
-| SEC-002 | FIXED | Endpoint tracking trade-in tidak lagi memilih `plate_number` untuk respons publik. Belum ada record uji aman untuk tes respons tracking valid. |
-| SEC-003 | FIXED, belum E2E | Sel CSV yang diawali karakter pemicu formula dinetralkan. Endpoint kini mengirim payload CSV terstruktur; unduhan langsung oleh admin belum diuji karena tidak ada sesi admin. |
+| SEC-001 | OPEN — lingkungan produksi belum terverifikasi | Kode menyimpan dokumen ke `uploads/pm3-private` dan hanya membuat `.htaccess`; server LocalWP memakai Nginx, yang tidak menjalankan aturan Apache. Tidak ada dokumen uji pada folder lokal dan konfigurasi host produksi belum tersedia, sehingga akses anonim atas file aktual belum dibuktikan aman. |
+| SEC-002 | FIXED | Endpoint tracking trade-in tidak lagi memilih `plate_number`; dua record uji lokal yang sudah ada menghasilkan respons 200 tanpa field nomor polisi. |
+| SEC-003 | FIXED, belum E2E | Sel CSV yang diawali karakter pemicu formula dinetralkan dan endpoint mengirim payload terstruktur. Hasil unduhan browser belum dapat dikonfirmasi. |
 | SEC-004 | PARTIALLY FIXED | Form publik tidak lagi menimpa profil pelanggan lama. Pesanan masih dapat dikaitkan ke profil berdasarkan nomor telepon tanpa verifikasi kepemilikan/OTP. |
 | BUG-001 | FIXED | Halaman konfirmasi langsung dengan kode palsu menampilkan “Data pemesanan belum tersedia”; browser lokal sudah memverifikasi state ini. |
 | BUG-002 | PARTIALLY FIXED | Booking, trade-in, pesanan manual, dan impor LocalStorage kini memakai transaksi InnoDB dan membatalkan perubahan jika write gagal; unggahan baru dibersihkan saat transaksi publik gagal. Belum diuji end-to-end pada database disposable. |
@@ -21,12 +21,14 @@
 
 ### Pengujian pada audit lanjutan
 
-- PHP syntax: 16/16 file lulus; JavaScript/MJS syntax: 6/6 file lulus.
-- API suite aman: 7 lulus, 0 gagal; 2 tes tulis dilewati agar tidak mengubah database lokal.
-- Endpoint publik katalog/promo lulus pemeriksaan, dan endpoint admin tanpa autentikasi mengembalikan 401.
-- Beranda, katalog, detail motor, simulasi kredit, pemesanan, trade-in, cek status, dan konfirmasi diperiksa pada lebar 390 px: tidak ditemukan overflow horizontal atau gambar rusak.
-- Konfirmasi dengan kode pesanan palsu tidak menyatakan sukses.
-- Unduhan CSV, cetak grafik sebagai PDF, login admin, CRUD admin, upload dokumen, booking sukses, dan trade-in sukses belum diuji end-to-end.
+- Pemeriksaan sintaks ulang: PHP 16/16 file lulus; JavaScript/MJS 6/6 file lulus; `git diff --check` bersih.
+- API melalui browser pada LocalWP: katalog dan promo 200; admin tanpa autentikasi 401; booking dengan NIK/telepon tidak valid 400; kilometer trade-in negatif 400; kode tracking yang tidak dikenal 404.
+- Tracking booking dan trade-in dari record uji lokal yang sudah ada mengembalikan 200; respons tracking tidak memuat nomor polisi.
+- Beranda, katalog, detail, simulasi, pemesanan, trade-in, cek status, dan konfirmasi pada viewport 390 px tidak menunjukkan overflow horizontal atau gambar rusak.
+- Kesebelas detail motor dapat dimuat; tiap model memiliki 2–4 pilihan warna dan 5–12 hotspot fitur; tidak ditemukan gambar rusak.
+- Simulasi berubah saat unit diganti; pilihan warna memperbarui tautan pemesanan; pilihan cash memperbarui ringkasan; poster pembuka tampil lalu tertutup otomatis; banner berganti otomatis.
+- Halaman konfirmasi dengan kode palsu menampilkan status data belum tersedia.
+- Pembuatan transaksi baru, CRUD tulis admin, ekspor CSV/PDF, cetak aktual, dan upload dokumen belum terverifikasi karena database aktif bukan database disposable. Percobaan klik ekspor CSV kehilangan aksesibilitas browser sebelum hasil unduhan dapat dikonfirmasi. Login dan tampilan dashboard admin terlihat, tetapi aksi tulisnya belum diverifikasi end-to-end.
 
 ### Catatan audit lanjutan
 
@@ -41,7 +43,19 @@ Perbaikan ekspor CSV dan layout grafik cetak, pengelompokan warna motor baru, se
 
 Tidak ada schema destruktif, perubahan kontrak sukses API, atau layanan eksternal yang digunakan. Temuan privasi file upload SEC-001 tetap terbuka karena konfigurasi web server target belum diverifikasi.
 
-Verifikasi remediasi lokal: lint PHP lulus 16/16 file dan pemeriksaan sintaks JS/MJS lulus untuk seluruh aset yang diperiksa. API suite aman dicoba terhadap `http://pacificmotor3.local`, tetapi 7/7 pemeriksaan gagal karena endpoint tidak dapat dijangkau (`fetch failed`); dua tes mutasi tetap dilewati. Karena itu, hasil API bukan PASS dan perubahan transaksi belum tervalidasi pada WordPress/database.
+Catatan saat remediasi sebelum host LocalWP ditemukan: lint PHP lulus 16/16 file dan pemeriksaan sintaks JS/MJS lulus. API suite dari shell terhadap `pacificmotor3.local` gagal 7/7 karena alamat itu tidak dapat dijangkau (`fetch failed`); dua tes mutasi dilewati. Percobaan tersebut bukan hasil API PASS. Verifikasi browser pada alamat LocalWP yang benar dicatat terpisah di bawah.
+
+### Verifikasi kesiapan LocalWP — 12 Desember 2026
+
+LocalWP aktif pada `localhost:10005` (Nginx, MySQL 8.4). Pemeriksaan API aman dan browser dilakukan pada alamat tersebut; tes Node yang dijalankan dari shell tidak dapat menjangkau host lokal, sehingga hasil browser menjadi bukti runtime untuk GET/validasi negatif. Status readiness tetap **NOT READY untuk produksi** sampai (1) pengamanan storage privat diverifikasi/dikonfigurasi pada web server target, (2) booking dan trade-in sukses baru diuji dengan database disposable pada kode transaksi terkini, dan (3) ekspor CSV/PDF serta CRUD tulis admin diuji end-to-end.
+
+### Update QA alur tulis — 12 Desember 2026
+
+- Untuk menguji mutasi dengan aman, dibuat database disposable `pm3_qa_20261212` berisi schema dan seed katalog saja; hitungan awal: 11 motor, 35 varian, 2 promo, 0 booking. Tidak ada baris pelanggan, booking, trade-in, atau log yang disalin.
+- Suite `tests/pm3-api.test.mjs` dijalankan dengan `PM3_RUN_MUTATION_TESTS=1` terhadap clone lokal. Hasilnya **0 lulus, 9 gagal** karena semua `fetch` ditolak/gagal tersambung sebelum mendapat respons HTTP. Ini kegagalan lingkungan runner, bukan assertion aplikasi; tidak ada POST yang mencapai WordPress.
+- Percobaan bootstrap PHP langsung ke clone juga gagal sebelum route dipanggil: listener MySQL lokal `10004` sudah berhenti dan WordPress menampilkan error koneksi database. Dengan demikian, booking/trade-in baru serta persistensi/rollback tetap **belum teruji**. Peringatan PHP bahwa ekstensi Imagick tidak tersedia juga teramati; dampak ke alur gambar belum dievaluasi.
+- Folder clone QA sudah dihapus dan server PHP sementara dihentikan. Database disposable lokal masih tertinggal karena layanan MySQL tidak aktif saat pembersihan; isinya hanya schema dan seed katalog, tanpa data pribadi/transaksi. Hapus setelah LocalWP MySQL dinyalakan kembali.
+- Hasil ini tidak mengubah penilaian kesiapan: **NOT READY**. Tes runtime browser sebelumnya untuk GET, autentikasi anonim dan validasi negatif tetap menjadi bukti terbatas; suite tulis ini bukan PASS. Tidak ada situs produksi atau layanan transaksi eksternal yang diakses.
 
 **Tanggal:** 11 Desember 2026, Asia/Jakarta  
 **Workspace:** C:\Magang\pacific-motor-3-wp  

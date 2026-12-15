@@ -1905,6 +1905,8 @@ class PM3_REST_API {
         $mime = wp_check_filetype($path)['type'] ?: 'application/octet-stream';
         header('Content-Type: ' . $mime);
         header('Content-Disposition: inline; filename="' . $name . '"');
+        header('Cache-Control: private, no-store, max-age=0');
+        header('Pragma: no-cache');
         header('X-Content-Type-Options: nosniff');
         readfile($path);
         exit;

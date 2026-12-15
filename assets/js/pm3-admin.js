@@ -558,7 +558,7 @@
               <p style="margin:0;color:var(--pm3-text-secondary);font-size:13px;">Ganti poster yang tampil saat pengunjung pertama kali membuka Beranda. File JPG, PNG, atau WebP maksimal 8 MB.</p>
             </div>
             <div class="pm3-poster-admin-edit">
-              <img id="cms-opening-poster-preview" class="pm3-poster-admin-preview" src="${esc(state.openingPosterUrl || imgUrl('pm3-opening-poster.png'))}" alt="Pratinjau poster pembuka website" />
+              <img id="cms-opening-poster-preview" class="pm3-poster-admin-preview" src="${esc(state.openingPosterUrl || imgUrl('pm3-opening-poster.webp'))}" alt="Pratinjau poster pembuka website" />
               <form id="cms-opening-poster-form" style="display:grid;gap:10px;align-content:start;">
                 <div class="pm3-field"><label class="pm3-label" for="cms-opening-poster-file">Pilih poster baru</label><input id="cms-opening-poster-file" class="pm3-input" type="file" accept="image/jpeg,image/png,image/webp" required /></div>
                 <button type="submit" class="pm3-btn pm3-btn-primary">Simpan Poster</button>

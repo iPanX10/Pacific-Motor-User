@@ -45,7 +45,7 @@
     overlay.setAttribute('tabindex', '-1');
     overlay.innerHTML = `
       <div class="pm3-opening-poster-panel">
-        <img class="pm3-opening-poster-image" src="${esc(imgUrl(CFG.openingPosterUrl || 'pm3-opening-poster.png'))}" alt="Poster promo motor Honda Pacific Motor 3" fetchpriority="high" />
+        <img class="pm3-opening-poster-image" src="${esc(imgUrl(CFG.openingPosterUrl || 'pm3-opening-poster.webp'))}" alt="Poster promo motor Honda Pacific Motor 3" fetchpriority="high" />
         <button class="pm3-opening-poster-continue" type="button">Lanjutkan ke Website <span aria-hidden="true">→</span></button>
       </div>
     `;

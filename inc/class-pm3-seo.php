@@ -19,6 +19,8 @@ class PM3_SEO {
         remove_action('wp_head', 'rel_canonical');
         add_filter('pre_get_document_title', array(__CLASS__, 'filter_document_title'), 20);
         add_action('wp_head', array(__CLASS__, 'render_head_tags'), 2);
+        add_action('admin_head', array(__CLASS__, 'render_favicon_tags'), 2);
+        add_action('login_head', array(__CLASS__, 'render_favicon_tags'), 2);
         add_filter('robots_txt', array(__CLASS__, 'filter_robots_txt'), 20, 2);
         add_action('init', array(__CLASS__, 'register_sitemap_route'));
         add_action('template_redirect', array(__CLASS__, 'maybe_serve_sitemap'));
@@ -235,11 +237,22 @@ class PM3_SEO {
         return $ctx['title'];
     }
 
+    public static function render_favicon_tags() {
+        if (function_exists('has_site_icon') && has_site_icon()) {
+            return;
+        }
+        $icon = esc_url(get_template_directory_uri() . '/assets/images/logo-pm3.webp');
+        echo '<link rel="icon" type="image/webp" sizes="160x144" href="' . $icon . '" />' . "\n";
+        echo '<link rel="shortcut icon" type="image/webp" href="' . $icon . '" />' . "\n";
+        echo '<link rel="apple-touch-icon" href="' . $icon . '" />' . "\n";
+    }
+
     public static function render_head_tags() {
         $ctx = self::get_page_context();
         $theme_uri = get_template_directory_uri();
 
         echo "\n<!-- Pacific Motor 3 SEO & Structured Data -->\n";
+        self::render_favicon_tags();
         echo '<meta name="description" content="' . esc_attr($ctx['description']) . '" />' . "\n";
         echo '<meta name="robots" content="' . esc_attr($ctx['robots']) . '" />' . "\n";
         echo '<link rel="canonical" href="' . esc_url($ctx['canonical']) . '" />' . "\n";

@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('PM3_VERSION', '3.3.3');
+define('PM3_VERSION', '3.3.4');
 
 require_once get_template_directory() . '/inc/class-pm3-database.php';
 require_once get_template_directory() . '/inc/class-pm3-security.php';

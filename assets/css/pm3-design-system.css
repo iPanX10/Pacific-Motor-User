@@ -2016,28 +2016,31 @@ body.admin-bar .pm3-header { top: 32px; }
 }
 
 /* ==========================================================================
-   FLOATING ACTION DOCK: SCROLL-TO-TOP & WHATSAPP QUICK-CHAT POPUP
+   FLOATING ACTIONS: WHATSAPP POPUP (LEFT) & SCROLL-TO-TOP (RIGHT)
    ========================================================================== */
-.pm3-fab-dock {
+.pm3-wa-dock {
   position: fixed;
-  right: 24px;
+  left: 24px;
   bottom: 24px;
   z-index: 70;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
+  align-items: flex-start;
   pointer-events: none;
 }
 
-.pm3-fab-dock > * {
+.pm3-wa-dock > * {
   pointer-events: auto;
 }
 
-/* Scroll-to-Top Popup Button */
+/* Scroll-to-Top Popup Button (Bottom-Right) */
 .pm3-scroll-top {
-  width: 46px;
-  height: 46px;
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 70;
+  width: 48px;
+  height: 48px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: var(--pm3-carbon);
@@ -2065,12 +2068,12 @@ body.admin-bar .pm3-header { top: 32px; }
   transform: translateY(-2px) scale(1.03);
 }
 
-/* WhatsApp Floating Button & Popup Card */
+/* WhatsApp Floating Button & Popup Card (Bottom-Left) */
 .pm3-wa-wrap {
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
 }
 
 .pm3-wa-fab {
@@ -2099,7 +2102,7 @@ body.admin-bar .pm3-header { top: 32px; }
 
 .pm3-wa-popup {
   position: absolute;
-  right: 0;
+  left: 0;
   bottom: 64px;
   width: 332px;
   max-width: calc(100vw - 32px);
@@ -2108,7 +2111,7 @@ body.admin-bar .pm3-header { top: 32px; }
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 22px 54px rgba(17, 19, 21, 0.26);
-  transform-origin: bottom right;
+  transform-origin: bottom left;
   animation: pm3WaPopIn 0.2s ease-out;
 }
 
@@ -2239,10 +2242,14 @@ body.admin-bar .pm3-header { top: 32px; }
 }
 
 @media (max-width: 640px) {
-  .pm3-fab-dock {
+  .pm3-wa-dock {
+    left: 16px;
+    bottom: 16px;
+  }
+
+  .pm3-scroll-top {
     right: 16px;
     bottom: 16px;
-    gap: 10px;
   }
 
   .pm3-wa-fab {

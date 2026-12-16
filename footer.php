@@ -67,12 +67,8 @@ $home_base = trailingslashit(home_url('/'));
   </div>
 </footer>
 
-<!-- Floating Action Dock: Scroll-to-Top & WhatsApp Quick-Chat Popup -->
-<div id="pm3-fab-dock" class="pm3-fab-dock" aria-label="Bantuan cepat dan navigasi atas">
-  <button id="pm3-scroll-top" class="pm3-scroll-top" type="button" aria-label="Kembali ke atas halaman" title="Kembali ke atas">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
-  </button>
-
+<!-- Floating Action: WhatsApp Quick-Chat Popup (Bottom-Left) & Scroll-to-Top (Bottom-Right) -->
+<div id="pm3-wa-dock" class="pm3-wa-dock" aria-label="Bantuan cepat WhatsApp">
   <div class="pm3-wa-wrap">
     <div id="pm3-wa-popup" class="pm3-wa-popup" role="dialog" aria-labelledby="pm3-wa-popup-title" hidden>
       <div class="pm3-wa-popup-head">
@@ -104,6 +100,10 @@ $home_base = trailingslashit(home_url('/'));
             <span>Trade-In / Booking Servis AHASS</span>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
           </a>
+          <a class="pm3-wa-quick-btn" href="https://wa.me/6281288997766?text=Halo%20Pacific%20Motor%203,%20saya%20ingin%20bertanya%20hal%20lainnya." target="_blank" rel="noopener">
+            <span>Lainnya</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
         </div>
       </div>
     </div>
@@ -114,6 +114,10 @@ $home_base = trailingslashit(home_url('/'));
     </button>
   </div>
 </div>
+
+<button id="pm3-scroll-top" class="pm3-scroll-top" type="button" aria-label="Kembali ke atas halaman" title="Kembali ke atas">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+</button>
 <?php wp_footer(); ?>
 </body>
 </html>

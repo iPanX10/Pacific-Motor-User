@@ -11,7 +11,7 @@ Tema WordPress custom bergaya *Precision Showroom* untuk Cikarang Selatan, Kabup
 ![PHP](https://img.shields.io/badge/PHP-8.0%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-database-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![Version](https://img.shields.io/badge/versi-3.2.6-E11D48?style=for-the-badge)
+![Version](https://img.shields.io/badge/versi-3.3.5-E11D48?style=for-the-badge)
 
 [Fitur](#-fitur) •
 [User Flow](#-user-flow) •
@@ -32,7 +32,7 @@ Tema WordPress custom bergaya *Precision Showroom* untuk Cikarang Selatan, Kabup
 
 **Pacific Motor 3** adalah tema WordPress kustom yang menggabungkan dua hal dalam satu codebase:
 
-- **Panel User** — website publik tempat calon pembeli melihat katalog, menghitung cicilan, memesan motor, mengajukan trade-in, dan melacak statusnya.
+- **Panel User** — website publik tempat calon pembeli melihat katalog, menghitung cicilan, chat sales via WhatsApp, memesan motor, mengajukan trade-in, dan melacak statusnya.
 - **Panel Admin** — dashboard operasional untuk admin dan sales showroom mengelola pesanan, trade-in, stok, promo, pelanggan, dan laporan.
 
 Keduanya berkomunikasi lewat REST API `pm3/v1` dan database MySQL (8 tabel `pm3_*`).
@@ -44,11 +44,13 @@ Keduanya berkomunikasi lewat REST API `pm3/v1` dan database MySQL (8 tabel `pm3_
 | Fitur | Keterangan |
 |---|---|
 | **Katalog motor** | Model Honda matic, sport, cub, dan listrik beserta pilihan warna |
-| **Detail motor** | Spesifikasi dan titik fitur interaktif (*hotspot*) |
-| **Simulasi kredit** | Estimasi cicilan berdasarkan DP, tenor, dan leasing |
+| **Detail motor** | Spesifikasi dan titik fitur interaktif (*hotspot*) yang bisa diatur dari Panel Admin |
+| **Simulasi kredit** | Estimasi cicilan berdasarkan DP, tenor, dan leasing (MUF, FIFGROUP, Adira, OTO) |
 | **Pemesanan online** | Kredit atau cash, dengan unggah KTP & KK (opsional) |
 | **Trade-in** | Ajukan tukar tambah motor lama, bisa sertakan foto & STNK |
 | **Cek status** | Lacak pengajuan dengan kode referensi + 4 digit terakhir nomor WhatsApp |
+| **Chat WhatsApp & scroll-to-top** | Popup chat sales dengan pilihan pesan cepat dan tombol kembali ke atas |
+| **SEO** | Meta dan Open Graph dinamis, data terstruktur JSON-LD, sitemap XML, dan aturan `robots.txt` |
 
 ### 🛠️ Panel Admin
 
@@ -57,8 +59,8 @@ Keduanya berkomunikasi lewat REST API `pm3/v1` dan database MySQL (8 tabel `pm3_
 | **Board** | Ringkasan pesanan baru, trade-in baru, nilai OTR, dan stok menipis |
 | **Pemesanan** | Kelola pesanan dengan alur status terkontrol, verifikasi KTP/KK, input pesanan manual |
 | **Trade-In** | Isi nilai taksiran, catatan admin, dan tindak lanjut pengajuan |
-| **Stok Unit** | Kelola motor, gambar, dan stok per warna dengan riwayat pergerakan stok |
-| **Konten & Promo** | Kelola promo dan poster pembuka beranda |
+| **Stok Unit** | Kelola motor, gambar, fitur unggulan (*hotspot*, maks. 20 per motor), dan stok per warna dengan riwayat pergerakan stok |
+| **Konten & Promo** | Tambah, edit, dan aktifkan/nonaktifkan promo serta atur poster pembuka beranda |
 | **Pelanggan** | Data pelanggan (NIK dimasking) dan riwayat pengajuannya |
 | **Laporan & Log** | Laporan berdasarkan rentang tanggal, ekspor CSV, dan log aktivitas |
 
@@ -155,10 +157,10 @@ flowchart TD
     I --> I1[Pilih pengajuan] --> I2[Isi nilai taksiran dan catatan]
     I2 --> I3[Ubah status trade-in]
 
-    J --> J1[Tambah atau ubah motor dan gambar]
+    J --> J1[Tambah atau ubah motor, gambar,<br/>dan hotspot fitur]
     J --> J2[Sesuaikan stok per warna]
 
-    K --> K1[Kelola promo]
+    K --> K1[Tambah, edit, atau<br/>nonaktifkan promo]
     K --> K2[Ganti poster pembuka beranda]
 
     L --> L1[Lihat data dan riwayat pelanggan]
@@ -224,14 +226,15 @@ sequenceDiagram
 | Backend | PHP, WordPress REST API |
 | Database | MySQL (8 tabel custom `pm3_*`) |
 | Frontend | JavaScript vanilla, CSS design system sendiri |
+| SEO | Engine bawaan tema (`class-pm3-seo.php`) |
 | Library | [Lucide](https://lucide.dev), [Motion](https://motion.dev), [Chart.js](https://www.chartjs.org) (khusus admin) |
-| Font | Barlow Condensed, IBM Plex Sans, IBM Plex Mono |
+| Font | Outfit, Plus Jakarta Sans, JetBrains Mono |
 
 Aset publik dan aset admin dipisah: halaman publik tidak mengunduh Chart.js maupun skrip admin.
 
 ## 🚀 Instalasi
 
-**Syarat:** WordPress 6.0+, PHP 8.0+, dan MySQL.
+**Syarat:** WordPress 6.0+, PHP 8.0+, dan MySQL dengan tabel InnoDB (dibutuhkan untuk transaksi data).
 
 1. Clone langsung ke folder tema WordPress:
 
@@ -272,11 +275,13 @@ Akses admin diberikan ke role **Administrator** dan **PM3 Sales Representative**
 │       ├── pm3-public.js  # Logika Panel User
 │       ├── pm3-admin.js   # Logika Panel Admin
 │       ├── pm3-login.js   # Tampilan login admin
-│       └── pm3-motion.js  # Animasi
+│       ├── pm3-motion.js  # Animasi
+│       └── pm3-feature-catalog.js  # Data awal hotspot fitur
 ├── inc/
 │   ├── class-pm3-database.php    # Skema & data awal
 │   ├── class-pm3-rest-api.php    # Endpoint REST
-│   └── class-pm3-security.php    # Validasi, state machine status, rate limit
+│   ├── class-pm3-security.php    # Validasi, state machine status, rate limit
+│   └── class-pm3-seo.php         # Meta, JSON-LD, sitemap, robots
 ├── tests/                 # Tes API & keamanan
 ├── page-*.php             # Template halaman
 ├── front-page.php         # Beranda
@@ -315,7 +320,7 @@ Semua diawali `/admin`.
 | `PATCH` | `/trade-ins/{id}` |
 | `GET` | `/customers`, `/customers/{id}` |
 | `GET` `POST` | `/motors` |
-| `PATCH` `DELETE` | `/motors/{id}` |
+| `PATCH` `POST` `DELETE` | `/motors/{id}` |
 | `POST` | `/variants/{id}/stock` |
 | `GET` `POST` | `/promotions` |
 | `PATCH` | `/promotions/{id}` |
@@ -334,7 +339,8 @@ Semua diawali `/admin`.
 - Endpoint publik (pemesanan, trade-in, cek status) dibatasi rate limit per IP.
 - Validasi nomor WhatsApp Indonesia dan NIK 16 digit; NIK disimpan sebagai hash dan ditampilkan dalam bentuk masking.
 - Dokumen KTP, KK, dan STNK diunggah ke folder privat (maks. 5 MB) dan hanya bisa dibuka lewat endpoint admin.
-- Halaman admin diberi `noindex, nofollow`.
+- Penyimpanan pesanan dan trade-in memakai transaksi database, jadi data tidak tersimpan setengah jika gagal.
+- Halaman admin dan konfirmasi diberi `noindex, nofollow`.
 
 > Lihat [`AUDIT_REPORT.md`](AUDIT_REPORT.md) untuk catatan audit dan kesiapan produksi.
 
@@ -344,6 +350,12 @@ Jalankan dengan Node.js 18+ terhadap WordPress lokal yang sedang aktif:
 
 ```bash
 node tests/pm3-api.test.mjs http://localhost:10005
+```
+
+Tes yang menulis data (pemesanan dan trade-in) dilewati secara default. Aktifkan hanya pada database sekali pakai:
+
+```bash
+PM3_RUN_MUTATION_TESTS=1 node tests/pm3-api.test.mjs http://localhost:10005
 ```
 
 > Gunakan hanya di lingkungan lokal atau staging.

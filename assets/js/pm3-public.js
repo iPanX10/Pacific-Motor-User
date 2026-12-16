@@ -228,7 +228,7 @@
               <div style="font-size:12px;color:#94A3B8;">Tenor ${simTenor} Bulan • ${esc(simL.name)} (Bekasi &amp; Cikarang)</div>
             </div>
 
-            ${simL.promoCut && simTenor >= 23 ? `<div style="background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);color:#34D399;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:600;">✦ Promo Potong Tenor 1×: Cukup Bayar ${effTenor}×!</div>` : ''}
+            ${simL.promoCut && simTenor >= 23 ? `<div style="background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);color:#34D399;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;">${ico('sparkles')} <span>Promo Potong Tenor 1×: Cukup Bayar ${effTenor}×!</span></div>` : ''}
 
             <div>
               <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px;">
@@ -406,7 +406,7 @@
           </div>
           <div class="pm3-services-grid">
             <article class="pm3-service-card">
-              <div class="pm3-pillar-icon" style="width:44px;height:44px;">${ico('badge-dollar-sign')}</div>
+              <div class="pm3-pillar-icon" style="width:44px;height:44px;">${ico('banknote')}</div>
               <div class="pm3-eyebrow">BARU &amp; BERKUALITAS</div>
               <h3 style="font-size:21px;font-weight:700;margin:0;">Menerima Jual Beli Motor</h3>
               <p style="margin:0;font-size:13px;color:var(--pm3-text-secondary);line-height:1.6;">Jual dan beli sepeda motor Honda baru maupun bekas berkualitas dengan pengecekan menyeluruh dan surat lengkap.</p>
@@ -438,7 +438,7 @@
             </article>
 
             <article class="pm3-service-card">
-              <div class="pm3-pillar-icon" style="width:44px;height:44px;">${ico('repeat')}</div>
+              <div class="pm3-pillar-icon" style="width:44px;height:44px;">${ico('arrow-left-right')}</div>
               <div class="pm3-eyebrow">TUKAR TAMBAH MUDAH</div>
               <h3 style="font-size:21px;font-weight:700;margin:0;">Bisa Trade-In (Tukar Tambah)</h3>
               <p style="margin:0;font-size:13px;color:var(--pm3-text-secondary);line-height:1.6;">Upgrade motor lama Anda ke unit Honda terbaru. Harga motor lama dapat langsung dijadikan uang muka (DP).</p>
@@ -504,7 +504,7 @@
               <article class="pm3-stagger-card">
                 <img src="${imgUrl(t.image)}" alt="Serah terima ${esc(t.unit)} kepada ${esc(t.name)}" loading="lazy" />
                 <div class="pm3-stagger-overlay">
-                  <span class="pm3-badge" style="background:#E11D48;color:#fff;width:fit-content;border-radius:999px;font-size:10px;padding:3px 10px;margin-bottom:6px;">${esc(t.unit)}</span>
+                  <span class="pm3-badge" style="background:var(--pm3-brand-red);color:#fff;width:fit-content;border-radius:999px;font-size:10px;padding:3px 10px;margin-bottom:6px;">${esc(t.unit)}</span>
                   <strong style="font-size:13px;">${esc(t.quote)}</strong>
                 </div>
               </article>
@@ -524,9 +524,9 @@
               <h2 class="pm3-display" style="font-size:44px;color:#fff;margin:0 0 14px;">Servis Motor Honda Tanpa Antre, Cepat &amp; Bergaransi</h2>
               <p style="margin:0;color:#CBD5E1;font-size:14px;line-height:1.65;max-width:520px;">Percayakan perawatan motor Honda Anda kepada mekanik tersertifikasi kami. Tersedia Pit Express, Servis Berkala, Ganti Oli AHM, hingga Home Service.</p>
               <div class="pm3-ahass-subgrid">
-                <div class="pm3-ahass-subcard"><div style="color:#E11D48;margin-bottom:10px;">${ico('clock')}</div><strong style="display:block;font-size:14px;margin-bottom:4px;">Pit Express</strong><span style="font-size:12px;color:#94A3B8;">Ganti oli &amp; part cepat tanpa antre.</span></div>
-                <div class="pm3-ahass-subcard"><div style="color:#E11D48;margin-bottom:10px;">${ico('package-check')}</div><strong style="display:block;font-size:14px;margin-bottom:4px;">Suku Cadang Asli</strong><span style="font-size:12px;color:#94A3B8;">100% Honda Genuine Parts &amp; AHM Oil.</span></div>
-                <div class="pm3-ahass-subcard"><div style="color:#E11D48;margin-bottom:10px;">${ico('coffee')}</div><strong style="display:block;font-size:14px;margin-bottom:4px;">Ruang Tunggu AC</strong><span style="font-size:12px;color:#94A3B8;">Nyaman dengan Free Wi-Fi &amp; minuman.</span></div>
+                <div class="pm3-ahass-subcard"><div style="color:var(--pm3-brand-red-dark-accent);margin-bottom:10px;">${ico('clock')}</div><strong style="display:block;font-size:14px;margin-bottom:4px;">Pit Express</strong><span style="font-size:12px;color:#94A3B8;">Ganti oli &amp; part cepat tanpa antre.</span></div>
+                <div class="pm3-ahass-subcard"><div style="color:var(--pm3-brand-red-dark-accent);margin-bottom:10px;">${ico('package-check')}</div><strong style="display:block;font-size:14px;margin-bottom:4px;">Suku Cadang Asli</strong><span style="font-size:12px;color:#94A3B8;">100% Honda Genuine Parts &amp; AHM Oil.</span></div>
+                <div class="pm3-ahass-subcard"><div style="color:var(--pm3-brand-red-dark-accent);margin-bottom:10px;">${ico('coffee')}</div><strong style="display:block;font-size:14px;margin-bottom:4px;">Ruang Tunggu AC</strong><span style="font-size:12px;color:#94A3B8;">Nyaman dengan Free Wi-Fi &amp; minuman.</span></div>
               </div>
               <div style="margin-top:20px;">
                 <a class="pm3-btn pm3-btn-primary pm3-btn-sm" style="border-radius:8px;" href="https://wa.me/6281288997766?text=Halo%20AHASS%20Pacific%20Motor%203,%20saya%20ingin%20booking%20servis." target="_blank" rel="noopener">${ico('message-circle')} Booking Servis AHASS via WhatsApp</a>
@@ -560,7 +560,7 @@
           <div class="pm3-container">
             <div class="pm3-hero-content" id="pm3-home-hero-slide" aria-live="off">
               <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
-                <span class="pm3-badge" style="background:#E11D48;color:#fff;font-size:12px;padding:5px 12px;border-radius:6px;">All New</span>
+                <span class="pm3-badge" style="background:var(--pm3-brand-red);color:#fff;font-size:12px;padding:5px 12px;border-radius:6px;">All New</span>
                 <span class="pm3-mono" style="font-size:12px;color:#E5E7EB;letter-spacing:0.08em;">${hm.year} · READY STOCK</span>
               </div>
               <h1 class="pm3-display pm3-hero-title">${esc(hm.name)}</h1>
@@ -961,8 +961,8 @@
               <h1>${esc(motor.name.replace(/^NEW\s+/i, ''))}</h1>
               <p class="pm3-detail-hero-copy">${esc(motor.tagline || 'Temukan varian, spesifikasi, dan penawaran motor Honda pilihan Anda.')}</p>
               <div class="pm3-detail-hero-actions">
-                <a class="pm3-btn pm3-btn-primary" href="#pm3-color-variants">Pilih Warna <span aria-hidden="true">↓</span></a>
-                <a class="pm3-btn pm3-btn-outline-light" href="${media.url || 'https://www.astra-honda.com/product'}" target="_blank" rel="noopener noreferrer">Lihat di Astra Honda <span aria-hidden="true">↗</span></a>
+                <a class="pm3-btn pm3-btn-primary" href="#pm3-color-variants">Pilih Warna ${ico('arrow-down')}</a>
+                <a class="pm3-btn pm3-btn-outline-light" href="${media.url || 'https://www.astra-honda.com/product'}" target="_blank" rel="noopener noreferrer">Lihat di Astra Honda ${ico('arrow-up-right')}</a>
               </div>
               <div class="pm3-detail-hero-meta"><span>KODE UNIT <b>${esc(motor.code)}</b></span><span>HARGA OTR CIKARANG <b>${fmtRp(motor.otr)}</b></span></div>
             </div>
@@ -990,7 +990,7 @@
                   <span class="pm3-detail-eyebrow">PILIHAN ANDA</span><p class="pm3-detail-unit-code">${esc(motor.code)} <span>· ${motor.year}</span></p>
                   <h3>${esc(motor.name)}</h3><p class="pm3-detail-price">${fmtRp(motor.otr)}</p><p class="pm3-detail-price-note">Estimasi harga OTR wilayah Bekasi &amp; Cikarang</p>
                   <div class="pm3-detail-selected-color"><span class="pm3-detail-swatch" style="--swatch:${esc(col.hex || '#777777')}"></span><span>WARNA PILIHAN<strong>${esc(col.name)}</strong></span></div>
-                  <a class="pm3-btn pm3-btn-primary pm3-btn-full" href="${orderUrl(col)}">Pesan Sekarang <span aria-hidden="true">→</span></a>
+                  <a class="pm3-btn pm3-btn-primary pm3-btn-full" href="${orderUrl(col)}">Pesan Sekarang ${ico('arrow-right')}</a>
                   <div class="pm3-detail-secondary-actions"><a class="pm3-btn pm3-btn-outline pm3-btn-full" href="${pageHref('simulasi-kredit', 'unit=' + motor.id)}">Hitung Kredit</a><a class="pm3-btn pm3-btn-outline pm3-btn-full" href="${whatsappUrl(col, 'Halo Pacific Motor 3, saya ingin menjadwalkan test ride untuk') }" target="_blank" rel="noopener noreferrer">Test Ride</a></div>
                   <a class="pm3-detail-whatsapp" href="${whatsappUrl(col, 'Halo Pacific Motor 3, saya ingin menanyakan stok') }" target="_blank" rel="noopener noreferrer">${ico('message-circle')} Tanya stok via WhatsApp</a>
                   <div class="pm3-detail-service-points"><span>${ico('badge-check')} Dealer resmi Honda</span><span>${ico('shield-check')} Garansi resmi AHM</span></div>
@@ -1505,9 +1505,58 @@
   }
 
   /* ========================================================================
+     FLOATING ACTION DOCK: SCROLL-TO-TOP & WHATSAPP POPUP
+     ======================================================================== */
+  function initFloatingActions() {
+    const scrollBtn = document.querySelector('#pm3-scroll-top');
+    const waToggle = document.querySelector('#pm3-wa-toggle');
+    const waPopup = document.querySelector('#pm3-wa-popup');
+    const waClose = document.querySelector('#pm3-wa-close');
+
+    if (scrollBtn) {
+      const updateScrollVisibility = () => {
+        scrollBtn.classList.toggle('is-visible', window.scrollY > 360);
+      };
+      updateScrollVisibility();
+      window.addEventListener('scroll', updateScrollVisibility, { passive: true });
+      scrollBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+    if (waToggle && waPopup) {
+      const setWaOpen = (open) => {
+        waPopup.hidden = !open;
+        waToggle.setAttribute('aria-expanded', String(open));
+      };
+
+      waToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setWaOpen(waPopup.hidden);
+      });
+
+      waClose?.addEventListener('click', () => setWaOpen(false));
+
+      document.addEventListener('click', (e) => {
+        if (!waPopup.hidden && !waPopup.contains(e.target) && !waToggle.contains(e.target)) {
+          setWaOpen(false);
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !waPopup.hidden) {
+          setWaOpen(false);
+          waToggle.focus();
+        }
+      });
+    }
+  }
+
+  /* ========================================================================
      BOOT PUBLIC APP
      ======================================================================== */
   document.addEventListener('DOMContentLoaded', async () => {
+    initFloatingActions();
     const mobileBtn = document.querySelector('#pm3-mobile-toggle');
     const nav = document.querySelector('#pm3-primary-nav');
     mobileBtn?.addEventListener('click', () => {

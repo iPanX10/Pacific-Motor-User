@@ -23,7 +23,7 @@ $home_base = trailingslashit(home_url('/'));
     <a class="pm3-brand" href="<?php echo esc_url($home_base); ?>">
       <img src="<?php echo esc_url($theme_uri . '/assets/images/logo-pm3.webp'); ?>" alt="Logo Pacific Motor 3" width="38" height="34" />
       <div>
-        <div class="pm3-brand-name">PACIFIC <span style="color:#E11D48;">MOTOR 3</span></div>
+        <div class="pm3-brand-name">PACIFIC <span style="color:var(--pm3-brand-red);">MOTOR 3</span></div>
         <div class="pm3-brand-sub">DEALER RESMI HONDA</div>
       </div>
     </a>
@@ -37,6 +37,9 @@ $home_base = trailingslashit(home_url('/'));
       <a href="<?php echo esc_url(pm3_page_url('cek-status')); ?>" class="<?php echo $current_slug === 'cek-status' ? 'is-active' : ''; ?>">Cek Status</a>
     </nav>
 
-    <button id="pm3-mobile-toggle" class="pm3-mobile-toggle" type="button" aria-expanded="false" aria-controls="pm3-primary-nav" aria-label="Buka menu navigasi">☰ MENU</button>
+    <button id="pm3-mobile-toggle" class="pm3-mobile-toggle" type="button" aria-expanded="false" aria-controls="pm3-primary-nav" aria-label="Buka menu navigasi">
+      <svg class="pm3-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+      <span>Menu</span>
+    </button>
   </div>
 </header>

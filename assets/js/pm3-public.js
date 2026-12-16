@@ -1563,6 +1563,14 @@
       const open = nav.classList.toggle('is-open');
       mobileBtn.setAttribute('aria-expanded', String(open));
     });
+    nav?.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        if (nav.classList.contains('is-open')) {
+          nav.classList.remove('is-open');
+          mobileBtn?.setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
 
     const root = document.querySelector('#pm3-root');
     if (!root) return;

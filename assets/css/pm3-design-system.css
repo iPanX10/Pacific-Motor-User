@@ -761,18 +761,38 @@ a { color: inherit; text-decoration: none; }
 }
 
 @media (max-width: 768px) {
+  .pm3-header-overlay {
+    position: sticky;
+    top: 0;
+    background: var(--pm3-carbon);
+    border-bottom: 1px solid var(--pm3-border-dark);
+  }
   .pm3-nav { display: none; }
   .pm3-nav.is-open {
     display: flex;
     flex-direction: column;
     position: absolute;
-    top: 68px;
+    top: 100%;
     left: 0;
     right: 0;
     background: var(--pm3-carbon);
-    padding: 16px 24px 24px;
+    padding: 12px 24px 20px;
     border-bottom: 1px solid var(--pm3-border-dark);
-    align-items: flex-start;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    align-items: stretch;
+    gap: 4px;
+    z-index: 45;
+  }
+  .pm3-nav.is-open a {
+    padding: 11px 0;
+    width: 100%;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .pm3-nav.is-open a:last-child {
+    border-bottom: none;
+  }
+  .pm3-nav.is-open a.is-active {
+    border-bottom-color: var(--pm3-brand-red);
   }
   .pm3-mobile-toggle { display: inline-flex; }
   .pm3-hero-switcher { grid-template-columns: repeat(2, 1fr); }
@@ -1153,23 +1173,17 @@ a { color: inherit; text-decoration: none; }
    V2.1 — EXACT FIGCRAFT PAGE 2 HOMEPAGE PARITY & ADMIN TOPBAR POLISH
    ========================================================================== */
 
-/* Transparent Overlay Header on Homepage Hero */
-.pm3-header-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  background: linear-gradient(180deg, rgba(11, 13, 18, 0.78) 0%, rgba(11, 13, 18, 0.0) 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-}
+/* Transparent Overlay Header on Homepage Hero (Desktop only; solid sticky on mobile) */
 @media (min-width: 769px) {
   .pm3-header-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
     background: linear-gradient(180deg, rgba(11, 13, 18, .94) 0%, rgba(11, 13, 18, .78) 42%, rgba(11, 13, 18, .3) 78%, rgba(11, 13, 18, 0) 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   }
-}
-body.admin-bar .pm3-header-overlay { top: 32px; }
-@media (max-width: 782px) {
-  body.admin-bar .pm3-header-overlay { top: 46px; }
+  body.admin-bar .pm3-header-overlay { top: 32px; }
 }
 
 .pm3-social-btn {
